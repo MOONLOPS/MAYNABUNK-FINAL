@@ -45,6 +45,7 @@ namespace Maynabunk.UI
         public event Action OnBackClicked;
         public event Action OnRecordDepositClicked;
         public event Action OnConfirmDepositsClicked;
+        public event Action<string> OnInviteCodeCopied;
 
         private void Awake()
         {
@@ -132,6 +133,7 @@ namespace Maynabunk.UI
             GUIUtility.systemCopyBuffer = _group.InviteCode;
             if (CopyButtonText != null)
                 CopyButtonText.text = "TERSALIN!";
+            OnInviteCodeCopied?.Invoke(_group.InviteCode);
         }
     }
 }

@@ -6,8 +6,41 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Main.unity
-    guid: 27e131e06f13edb48978fee44231b0fa
+    path: Assets/Scenes/01_AuthScene.unity
+    guid: cfa0369c1e96f5b42a5812ac9886eab8
+  - enabled: 1
+    path: Assets/Scenes/02_HomeHubScene.unity
+    guid: f7fabcbcf4e97da4bb29b4e9268bc6c5
+  - enabled: 1
+    path: Assets/Scenes/03_PersonalListScene.unity
+    guid: ba50303684b22dc429726a518253ed1b
+  - enabled: 1
+    path: Assets/Scenes/04_CreateDreamScene.unity
+    guid: cf194ad3b7c67924087afff9f2c59746
+  - enabled: 1
+    path: Assets/Scenes/05_PersonalDetailScene.unity
+    guid: 992057a48091e124680132bc5e351b22
+  - enabled: 1
+    path: Assets/Scenes/06_RecordPersonalDepositScene.unity
+    guid: 6ff40dcb7ba474a41ab4422e596418a7
+  - enabled: 1
+    path: Assets/Scenes/07_GoalAchievedScene.unity
+    guid: b239aa1576bde3942bb01b9d9c3f86f2
+  - enabled: 1
+    path: Assets/Scenes/08_SharedGroupsScene.unity
+    guid: 0817b42eea4759a47a5ef5ab4e9a1915
+  - enabled: 1
+    path: Assets/Scenes/09_CreateOrJoinGroupScene.unity
+    guid: f701e290308a6d746acffe812ea35c3f
+  - enabled: 1
+    path: Assets/Scenes/10_GroupDetailScene.unity
+    guid: 7f7c9225d79583e4cadab507796071f3
+  - enabled: 1
+    path: Assets/Scenes/11_GroupDepositScene.unity
+    guid: 2e272703f5b8b4141a312fc4769155d0
+  - enabled: 1
+    path: Assets/Scenes/12_ConfirmDepositsScene.unity
+    guid: c10d6ab6d6d6f4941b318143ec1b3c8b
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

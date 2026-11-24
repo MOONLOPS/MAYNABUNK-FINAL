@@ -145,11 +145,6 @@ namespace Maynabunk.UI
         {
             if (_isBusy) return;
             string email = EmailInput != null ? EmailInput.text.Trim() : string.Empty;
-            if (string.IsNullOrEmpty(email) || !email.Contains("@"))
-            {
-                SetStatus("Masukkan email terlebih dahulu untuk reset kata sandi.", true);
-                return;
-            }
             OnForgotPasswordRequested?.Invoke(email);
         }
     }
