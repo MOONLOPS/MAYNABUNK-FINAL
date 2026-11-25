@@ -12,6 +12,7 @@ namespace Maynabunk.UI
         public Image ThumbnailImage;
         public TMP_Text TitleText;
         public GameObject ProgressBarContainer;
+        public RoundedProgressBar ProgressBar;
         public Image ProgressFillImage;
         public TMP_Text StatsText;
         public TMP_Text AchievedDateText;
@@ -44,7 +45,9 @@ namespace Maynabunk.UI
             if (ProgressBarContainer != null)
                 ProgressBarContainer.SetActive(!achieved);
 
-            if (ProgressFillImage != null)
+            if (ProgressBar != null)
+                ProgressBar.SetProgress(goal.Progress);
+            else if (ProgressFillImage != null)
                 ProgressFillImage.fillAmount = goal.Progress;
 
             if (StatsText != null)

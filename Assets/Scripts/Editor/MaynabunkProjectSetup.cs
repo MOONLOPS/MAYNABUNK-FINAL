@@ -40,8 +40,11 @@ namespace Maynabunk.Editor
         private class UiSprites
         {
             public Sprite Card;
-            public Sprite PillSolid;
-            public Sprite PillOutline;
+            public Sprite MediumPill;
+            public Sprite MediumPillOutline;
+            public Sprite BigPill;
+            public Sprite SmallPill;
+            public Sprite ProgressPill;
             public Sprite RectOutline;
             public Sprite Circle;
             public Sprite Underline;
@@ -71,149 +74,243 @@ namespace Maynabunk.Editor
             UiSprites sprites = GenerateAllSprites();
             FontSet fonts = EnsurePoppinsAndMontserratFonts();
 
-            var buildScenes = new List<EditorBuildSettingsScene>();
-            buildScenes.Add(BuildScene(MaynabunkScenes.Auth, MintBg, fonts, (safe, canvas) =>
+            var buildScenes = new List<EditorBuildSettingsScene>
             {
-                var view = BuildAuthView(safe, sprites, fonts);
-                var forgot = BuildForgotPasswordPopup(canvas, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<AuthSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.ForgotPopup = forgot;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
+                BuildScene(MaynabunkScenes.Auth, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildAuthView(safe, sprites, fonts);
+                    var forgot = BuildForgotPasswordPopup(canvas, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<AuthSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.ForgotPopup = forgot;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.HomeHub, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildHomeHubView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<HomeHubSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.PersonalList, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildPersonalListView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<PersonalListSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.CreateDream, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildCreateDreamView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<CreateDreamSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.PersonalDetail, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildPersonalDetailView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<PersonalDetailSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.RecordPersonalDeposit, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildRecordPersonalDepositView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<RecordPersonalDepositSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.GoalAchieved, Gold, (safe, canvas) =>
+                {
+                    var view = BuildGoalAchievedView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<GoalAchievedSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.SharedGroups, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildSharedGroupsView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<SharedGroupsSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.CreateOrJoinGroup, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildCreateOrJoinGroupView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<CreateOrJoinGroupSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.GroupDetail, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildGroupDetailView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<GroupDetailSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.GroupDeposit, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildGroupDepositView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<GroupDepositSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                }),
+                BuildScene(MaynabunkScenes.ConfirmDeposits, MintBg, (safe, canvas) =>
+                {
+                    var view = BuildConfirmDepositsView(safe, sprites, fonts);
+                    var popup = BuildPopupPanel(canvas, sprites, fonts);
+                    var ctrl = CreateController<ConfirmDepositsSceneController>("SceneController");
+                    ctrl.View = view;
+                    ctrl.Popup = popup;
+                    ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
+                })
+            };
 
-            buildScenes.Add(BuildScene(MaynabunkScenes.HomeHub, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildHomeHubView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<HomeHubSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.PersonalList, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildPersonalListView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<PersonalListSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.CreateDream, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildCreateDreamView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<CreateDreamSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.PersonalDetail, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildPersonalDetailView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<PersonalDetailSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.RecordPersonalDeposit, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildRecordPersonalDepositView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<RecordPersonalDepositSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.GoalAchieved, Gold, fonts, (safe, canvas) =>
-            {
-                var view = BuildGoalAchievedView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<GoalAchievedSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.SharedGroups, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildSharedGroupsView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<SharedGroupsSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.CreateOrJoinGroup, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildCreateOrJoinGroupView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<CreateOrJoinGroupSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.GroupDetail, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildGroupDetailView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<GroupDetailSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.GroupDeposit, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildGroupDepositView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<GroupDepositSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            buildScenes.Add(BuildScene(MaynabunkScenes.ConfirmDeposits, MintBg, fonts, (safe, canvas) =>
-            {
-                var view = BuildConfirmDepositsView(safe, sprites, fonts);
-                var popup = BuildPopupPanel(canvas, sprites, fonts);
-                var ctrl = CreateController<ConfirmDepositsSceneController>("SceneController");
-                ctrl.View = view;
-                ctrl.Popup = popup;
-                ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
-            }));
-
-            // Remove legacy single scenes if present
             DeleteSceneIfExists(ScenesDir + "/Main.unity");
             DeleteSceneIfExists(ScenesDir + "/SampleScene.unity");
 
             EditorBuildSettings.scenes = buildScenes.ToArray();
-
-            // Open the entry scene (01_AuthScene)
             EditorSceneManager.OpenScene(ScenesDir + "/" + MaynabunkScenes.Auth + ".unity", OpenSceneMode.Single);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             SyncVisualStudioSolution();
 
-            return $"Maynabunk 12-Scene Setup completed. BuildScenes={buildScenes.Count}";
+            return $"Maynabunk 12-Scene ScreenSpaceCamera Setup completed. BuildScenes={buildScenes.Count}";
         }
 
         public static void SyncVisualStudioSolution()
         {
             if (CodeEditor.CurrentEditor != null)
                 CodeEditor.CurrentEditor.SyncAll();
+        }
+
+        public static void RunBatchSetupAndVerify()
+        {
+            string res = SetupAll();
+            Debug.Log("[MAYNABUNK_VERIFY] " + res);
+
+            string previewDir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.sdk_cache/preview"));
+            Directory.CreateDirectory(previewDir);
+
+            var captureSet = new HashSet<string>
+            {
+                MaynabunkScenes.PersonalList,
+                MaynabunkScenes.CreateDream,
+                MaynabunkScenes.RecordPersonalDeposit,
+                MaynabunkScenes.CreateOrJoinGroup,
+                MaynabunkScenes.GroupDeposit
+            };
+
+            foreach (EditorBuildSettingsScene buildScene in EditorBuildSettings.scenes)
+            {
+                EditorSceneManager.OpenScene(buildScene.path, OpenSceneMode.Single);
+                string sceneName = Path.GetFileNameWithoutExtension(buildScene.path);
+                Canvas canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+                Camera cam = Camera.main;
+
+                if (canvas == null || canvas.renderMode != RenderMode.ScreenSpaceCamera || canvas.worldCamera == null || cam == null)
+                    throw new Exception($"Scene {sceneName} failed ScreenSpaceCamera check (canvas={canvas != null}, mode={canvas?.renderMode}, worldCam={canvas?.worldCamera != null}, mainCam={cam != null})");
+
+                Debug.Log($"[MAYNABUNK_VERIFY] Scene={sceneName} Mode={canvas.renderMode} Cam={canvas.worldCamera.name}");
+
+                if (captureSet.Contains(sceneName))
+                {
+                    var rt = new RenderTexture(540, 960, 24, RenderTextureFormat.ARGB32);
+                    rt.Create();
+                    cam.targetTexture = rt;
+                    cam.aspect = 540f / 960f;
+
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        Canvas.ForceUpdateCanvases();
+                        LayoutGroup[] groups = UnityEngine.Object.FindObjectsByType<LayoutGroup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                        for (int i = groups.Length - 1; i >= 0; i--)
+                            LayoutRebuilder.ForceRebuildLayoutImmediate(groups[i].GetComponent<RectTransform>());
+                        Canvas.ForceUpdateCanvases();
+                    }
+
+                    if (sceneName == MaynabunkScenes.PersonalList)
+                    {
+                        var tabs = GameObject.Find("SegmentedTabs");
+                        if (tabs != null)
+                            Debug.Log($"[MAYNABUNK_VERIFY] {sceneName} SegmentedTabs.height={tabs.GetComponent<RectTransform>().rect.height:F1}");
+                    }
+                    else if (sceneName == MaynabunkScenes.RecordPersonalDeposit || sceneName == MaynabunkScenes.GroupDeposit)
+                    {
+                        var dateRow = GameObject.Find("DateRow");
+                        if (dateRow != null)
+                            Debug.Log($"[MAYNABUNK_VERIFY] {sceneName} DateRow.height={dateRow.GetComponent<RectTransform>().rect.height:F1}");
+                    }
+
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    var tex = new Texture2D(540, 960, TextureFormat.RGBA32, false);
+                    tex.ReadPixels(new Rect(0, 0, 540, 960), 0, 0);
+                    tex.Apply();
+                    File.WriteAllBytes(Path.Combine(previewDir, sceneName + ".png"), tex.EncodeToPNG());
+
+                    RenderTexture.active = null;
+                    cam.targetTexture = null;
+                    rt.Release();
+                    UnityEngine.Object.DestroyImmediate(rt);
+                    UnityEngine.Object.DestroyImmediate(tex);
+                }
+            }
+
+            EditorSceneManager.OpenScene(ScenesDir + "/" + MaynabunkScenes.Auth + ".unity", OpenSceneMode.Single);
+
+            var guardGo = new GameObject("__VerifyBootstrap");
+            try
+            {
+                var bootstrap = guardGo.AddComponent<Maynabunk.Services.FirebaseBootstrap>();
+                bool callbackFired = false;
+                bool cbReady = false;
+                string cbMsg = string.Empty;
+                bootstrap.OnInitialized += (r, m) =>
+                {
+                    callbackFired = true;
+                    cbReady = r;
+                    cbMsg = m;
+                };
+                bootstrap.Initialize();
+                Debug.Log($"[MAYNABUNK_VERIFY] BootstrapGuard Fired={callbackFired} Ready={bootstrap.IsReady} HasError={bootstrap.HasError} Msg={bootstrap.LastError}");
+
+                bool hasGoogleJson = File.Exists(Path.Combine(Application.dataPath, "google-services.json"));
+                if (!hasGoogleJson && (!bootstrap.HasError || bootstrap.IsReady || cbReady))
+                    throw new Exception("BootstrapGuard did not fail gracefully when google-services.json is missing.");
+
+                Maynabunk.Services.AnalyticsService.LogScreenView("01_AuthScene");
+                Debug.Log("[MAYNABUNK_VERIFY] AnalyticsGuard OK");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(guardGo);
+            }
+
+            Debug.Log("[MAYNABUNK_VERIFY] ALL_PASSED");
         }
 
         private static void DeleteSceneIfExists(string path)
@@ -225,7 +322,6 @@ namespace Maynabunk.Editor
         private static EditorBuildSettingsScene BuildScene(
             string sceneName,
             Color bgColor,
-            FontSet fonts,
             Action<Transform, Transform> populateScene)
         {
             Directory.CreateDirectory(ScenesDir);
@@ -236,6 +332,8 @@ namespace Maynabunk.Editor
             var cam = camGo.AddComponent<Camera>();
             cam.orthographic = true;
             cam.orthographicSize = 5f;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 100f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = bgColor;
             camGo.tag = "MainCamera";
@@ -245,12 +343,18 @@ namespace Maynabunk.Editor
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
 
+            // Screen Space - Camera with Main Camera assigned
             var canvasGo = new GameObject("Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 10f;
+            canvas.sortingOrder = 0;
+
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
@@ -395,31 +499,28 @@ namespace Maynabunk.Editor
             popup.OverlayRoot = overlay;
 
             var centerWrap = CreateVerticalGroup(overlay.transform, "CenterWrap", 0f);
-            StretchFull(centerWrap, 72f, 0f);
-            var wrapLayout = centerWrap.GetComponent<VerticalLayoutGroup>();
-            wrapLayout.childAlignment = TextAnchor.MiddleCenter;
+            StretchFull(centerWrap, 64f, 0f);
+            centerWrap.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
 
-            var card = CreateCardBox(centerWrap.transform, "PopupCard", sp.Card, Color.white, 36f, 32f);
+            var card = CreateCardBox(centerWrap.transform, "PopupCard", sp.Card, Color.white);
             AddLayoutElement(card, -1f, -1f);
             var cv = card.AddComponent<VerticalLayoutGroup>();
-            cv.padding = new RectOffset(36, 36, 32, 32);
-            cv.spacing = 18f;
+            cv.padding = new RectOffset(44, 44, 40, 40);
+            cv.spacing = 24f;
             cv.childControlWidth = true;
-            cv.childControlHeight = false;
+            cv.childControlHeight = true;
             cv.childForceExpandWidth = true;
+            cv.childForceExpandHeight = false;
 
-            var fitter = card.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            popup.TitleText = AddAutoText(card.transform, "Title", "Informasi", fonts.MontserratBold, 42f, DarkTeal, TextAlignmentOptions.Center);
+            popup.MessageText = AddAutoText(card.transform, "Message", "Pesan pop-up", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Center);
 
-            popup.TitleText = AddText(card.transform, "Title", "Informasi", fonts.MontserratBold, 36f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Center, 48f);
-            popup.MessageText = AddText(card.transform, "Message", "Pesan pop-up", fonts.PoppinsRegular, 28f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Center, 96f);
-
-            var btnRow = CreateHorizontalRow(card.transform, "ButtonRow", 16f, TextAnchor.MiddleCenter);
-            AddLayoutElement(btnRow, -1f, 92f);
+            var btnRow = CreateHorizontalRow(card.transform, "ButtonRow", 20f, TextAnchor.MiddleCenter);
+            AddLayoutElement(btnRow, -1f, 108f);
             btnRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
-            (popup.CancelButton, popup.CancelButtonText) = CreateOutlinedPillButton(btnRow.transform, "CancelBtn", sp.PillOutline, DarkTeal, "Batal", DarkTeal, fonts.PoppinsBold, 28f, 88f);
-            (popup.ConfirmButton, popup.ConfirmButtonText) = CreatePillButton(btnRow.transform, "ConfirmBtn", sp.PillSolid, Gold, "OK", Color.white, fonts.PoppinsBold, 28f, 88f);
+            (popup.CancelButton, popup.CancelButtonText) = CreateOutlinedPillButton(btnRow.transform, "CancelBtn", sp.MediumPillOutline, sp.MediumPill, DarkTeal, "Batal", DarkTeal, fonts.PoppinsBold, 32f, 104f);
+            (popup.ConfirmButton, popup.ConfirmButtonText) = CreatePillButton(btnRow.transform, "ConfirmBtn", sp.MediumPill, Gold, "OK", Color.white, fonts.PoppinsBold, 32f, 104f);
 
             overlay.SetActive(false);
             return popup;
@@ -436,30 +537,29 @@ namespace Maynabunk.Editor
             popup.OverlayRoot = overlay;
 
             var centerWrap = CreateVerticalGroup(overlay.transform, "CenterWrap", 0f);
-            StretchFull(centerWrap, 72f, 0f);
+            StretchFull(centerWrap, 64f, 0f);
             centerWrap.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
 
-            var card = CreateCardBox(centerWrap.transform, "ForgotCard", sp.Card, Color.white, 36f, 32f);
+            var card = CreateCardBox(centerWrap.transform, "ForgotCard", sp.Card, Color.white);
             AddLayoutElement(card, -1f, -1f);
             var cv = card.AddComponent<VerticalLayoutGroup>();
-            cv.padding = new RectOffset(36, 36, 32, 32);
-            cv.spacing = 16f;
+            cv.padding = new RectOffset(44, 44, 40, 40);
+            cv.spacing = 22f;
             cv.childControlWidth = true;
-            cv.childControlHeight = false;
+            cv.childControlHeight = true;
             cv.childForceExpandWidth = true;
-            var fitter = card.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            cv.childForceExpandHeight = false;
 
-            AddText(card.transform, "Title", "Reset Kata Sandi", fonts.MontserratBold, 36f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Center, 48f);
-            AddText(card.transform, "Desc", "Masukkan email akunmu untuk menerima tautan pemulihan kata sandi.", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Center, 72f);
-            popup.EmailInput = CreateOutlinedPillInput(card.transform, sp.PillOutline, MedTeal, fonts.PoppinsRegular, "nama@gmail.com", TMP_InputField.ContentType.EmailAddress, 90f);
-            popup.ErrorText = AddText(card.transform, "ErrorText", "", fonts.PoppinsRegular, 24f, FontStyles.Normal, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center, 36f);
+            AddAutoText(card.transform, "Title", "Reset Kata Sandi", fonts.MontserratBold, 42f, DarkTeal, TextAlignmentOptions.Center);
+            AddAutoText(card.transform, "Desc", "Masukkan email akunmu untuk menerima tautan pemulihan kata sandi.", fonts.PoppinsRegular, 30f, MedTeal, TextAlignmentOptions.Center);
+            popup.EmailInput = CreateOutlinedPillInput(card.transform, sp.MediumPillOutline, sp.MediumPill, MedTeal, fonts.PoppinsRegular, "nama@gmail.com", TMP_InputField.ContentType.EmailAddress, 108f, 32f);
+            popup.ErrorText = AddAutoText(card.transform, "ErrorText", "", fonts.PoppinsRegular, 28f, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center);
 
-            var btnRow = CreateHorizontalRow(card.transform, "BtnRow", 16f, TextAnchor.MiddleCenter);
-            AddLayoutElement(btnRow, -1f, 92f);
+            var btnRow = CreateHorizontalRow(card.transform, "BtnRow", 20f, TextAnchor.MiddleCenter);
+            AddLayoutElement(btnRow, -1f, 108f);
             btnRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-            (popup.CancelButton, _) = CreateOutlinedPillButton(btnRow.transform, "CancelBtn", sp.PillOutline, DarkTeal, "Batal", DarkTeal, fonts.PoppinsBold, 28f, 88f);
-            (popup.SendButton, _) = CreatePillButton(btnRow.transform, "SendBtn", sp.PillSolid, Gold, "Kirim", Color.white, fonts.PoppinsBold, 28f, 88f);
+            (popup.CancelButton, _) = CreateOutlinedPillButton(btnRow.transform, "CancelBtn", sp.MediumPillOutline, sp.MediumPill, DarkTeal, "Batal", DarkTeal, fonts.PoppinsBold, 32f, 104f);
+            (popup.SendButton, _) = CreatePillButton(btnRow.transform, "SendBtn", sp.MediumPill, Gold, "Kirim", Color.white, fonts.PoppinsBold, 32f, 104f);
 
             overlay.SetActive(false);
             return popup;
@@ -473,44 +573,46 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "AuthView", MintBg);
             var view = root.AddComponent<AuthView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 72f, 52f, 20f);
-            AddFlexibleSpacer(col, 20f);
-            CreateLogoBadge(col, sp, fonts.MontserratExtraBold, 160f);
-            AddText(col, "AppTitle", "MAYNABUNK", fonts.MontserratExtraBold, 62f, FontStyles.Normal, Gold, TextAlignmentOptions.Center, 76f);
-            AddText(col, "AppTagline", "Menyisihkan Sampai Tercapai", fonts.PoppinsRegular, 28f, FontStyles.Normal, Gold, TextAlignmentOptions.Center, 40f);
-            AddSpacer(col, 28f);
+            Transform col = CreateCenteredColumn(root.transform, 72f, 56f, 22f);
+            AddFlexibleSpacer(col, 32f);
+            CreateLogoBadge(col, sp, fonts.MontserratExtraBold, 210f);
+            AddSpacer(col, 4f);
+            AddAutoText(col, "AppTitle", "MAYNABUNK", fonts.MontserratExtraBold, 78f, Gold, TextAlignmentOptions.Center);
+            AddAutoText(col, "AppTagline", "Menyisihkan Sampai Tercapai", fonts.PoppinsRegular, 36f, Gold, TextAlignmentOptions.Center);
+            AddSpacer(col, 36f);
 
-            view.HeadingText = AddText(col, "Heading", "Selamat Datang", fonts.MontserratBold, 42f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 54f);
-            view.SubheadingText = AddText(col, "Subheading", "Masuk Untuk Lanjut Menabung Barang Impianmu.", fonts.PoppinsRegular, 28f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 76f);
-            AddSpacer(col, 8f);
+            view.HeadingText = AddAutoText(col, "Heading", "Selamat Datang", fonts.MontserratBold, 52f, MedTeal, TextAlignmentOptions.Left);
+            view.SubheadingText = AddAutoText(col, "Subheading", "Masuk Untuk Lanjut Menabung Barang Impianmu.", fonts.PoppinsRegular, 34f, MedTeal, TextAlignmentOptions.Left);
+            AddSpacer(col, 14f);
 
-            var nameRow = CreateVerticalGroup(col, "DisplayNameRow", 10f);
-            AddText(nameRow.transform, "NameLabel", "Nama Lengkap", fonts.PoppinsSemiBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
+            var nameRow = CreateVerticalGroup(col, "DisplayNameRow", 12f);
+            AddAutoText(nameRow.transform, "NameLabel", "Nama Lengkap", fonts.PoppinsSemiBold, 32f, MedTeal, TextAlignmentOptions.Left);
             view.DisplayNameInput = CreateIconPillInput(nameRow.transform, sp, fonts.PoppinsRegular, sp.UserIcon, "Nama panggilanmu", false);
             view.DisplayNameRow = nameRow;
             nameRow.SetActive(false);
 
-            AddText(col, "EmailLabel", "Email", fonts.PoppinsSemiBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
+            AddAutoText(col, "EmailLabel", "Email", fonts.PoppinsSemiBold, 32f, MedTeal, TextAlignmentOptions.Left);
             view.EmailInput = CreateIconPillInput(col.transform, sp, fonts.PoppinsRegular, sp.UserIcon, "nama@gmail.com", false);
             view.EmailInput.contentType = TMP_InputField.ContentType.EmailAddress;
 
-            AddText(col, "PassLabel", "Password", fonts.PoppinsSemiBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
+            AddAutoText(col, "PassLabel", "Password", fonts.PoppinsSemiBold, 32f, MedTeal, TextAlignmentOptions.Left);
             view.PasswordInput = CreateIconPillInput(col.transform, sp, fonts.PoppinsRegular, sp.LockIcon, "Masukkan Kata Sandi", true);
 
             var forgotRow = CreateHorizontalRow(col, "ForgotRow", 0f, TextAnchor.MiddleRight);
-            AddLayoutElement(forgotRow, -1f, 44f);
-            view.ForgotPasswordButton = CreateTextButton(forgotRow.transform, "Lupa kata sandi?", fonts.PoppinsSemiBold, 25f, Gold);
+            AddLayoutElement(forgotRow, -1f, 50f);
+            view.ForgotPasswordButton = CreateAutoWidthTextButton(forgotRow.transform, "Lupa kata sandi?", fonts.PoppinsSemiBold, 30f, Gold);
 
-            AddSpacer(col, 8f);
-            (view.SubmitButton, view.SubmitButtonText) = CreatePillButton(col, "SubmitButton", sp.PillSolid, Gold, "Masuk", Color.white, fonts.MontserratBold, 34f, 108f);
+            AddSpacer(col, 14f);
+            var btnWrap = CreateCenteredWrapper(col, "SubmitWrap", 118f);
+            (view.SubmitButton, view.SubmitButtonText) = CreatePillButton(btnWrap.transform, "SubmitButton", sp.MediumPill, Gold, "Masuk", Color.white, fonts.MontserratBold, 38f, 118f, 560f);
 
-            view.StatusText = AddText(col, "StatusText", "", fonts.PoppinsRegular, 24f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Center, 54f);
-            AddFlexibleSpacer(col, 20f);
+            view.StatusText = AddAutoText(col, "StatusText", "", fonts.PoppinsRegular, 28f, DarkTeal, TextAlignmentOptions.Center);
+            AddFlexibleSpacer(col, 32f);
 
-            var bottomRow = CreateHorizontalRow(col, "ToggleRow", 8f, TextAnchor.MiddleCenter);
-            AddLayoutElement(bottomRow, -1f, 52f);
-            view.TogglePromptText = AddText(bottomRow.transform, "Prompt", "Belum punya akun?", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 44f);
-            view.ToggleActionText = AddText(bottomRow.transform, "Action", "Daftar", fonts.PoppinsBold, 26f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 44f);
+            var bottomRow = CreateHorizontalRow(col, "ToggleRow", 12f, TextAnchor.MiddleCenter);
+            AddLayoutElement(bottomRow, -1f, 56f);
+            view.TogglePromptText = AddInlineText(bottomRow.transform, "Prompt", "Belum punya akun?", fonts.PoppinsRegular, 32f, MedTeal);
+            view.ToggleActionText = AddInlineText(bottomRow.transform, "Action", "Daftar", fonts.PoppinsBold, 32f, Gold);
             view.ToggleModeButton = bottomRow.AddComponent<Button>();
 
             return view;
@@ -522,23 +624,23 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "HomeHubView", MintBg);
             var view = root.AddComponent<HomeHubView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 72f, 56f, 22f);
+            Transform col = CreateCenteredColumn(root.transform, 72f, 56f, 24f);
 
             var topBar = CreateHorizontalRow(col, "TopBar", 0f, TextAnchor.MiddleRight);
-            AddLayoutElement(topBar, -1f, 56f);
-            view.LogoutButton = CreateTextButton(topBar.transform, "Keluar", fonts.PoppinsBold, 28f, MedTeal);
+            AddLayoutElement(topBar, -1f, 60f);
+            view.LogoutButton = CreateAutoWidthTextButton(topBar.transform, "Keluar", fonts.PoppinsBold, 32f, MedTeal);
 
+            AddSpacer(col, 32f);
+            CreateLogoBadge(col, sp, fonts.MontserratExtraBold, 220f);
+            AddSpacer(col, 32f);
+
+            view.GreetingText = AddAutoText(col, "Greeting", "Selamat Datang Penabung", fonts.MontserratBold, 54f, Gold, TextAlignmentOptions.Left);
+            AddAutoText(col, "Prompt", "Mau menabung apa hari ini?", fonts.PoppinsRegular, 36f, Gold, TextAlignmentOptions.Left);
+
+            AddSpacer(col, 64f);
+            (view.PersonalSavingsButton, _) = CreatePillButton(col, "BtnTabunganku", sp.BigPill, Gold, "TABUNGANKU", DarkTeal, fonts.MontserratExtraBold, 48f, 232f);
             AddSpacer(col, 24f);
-            CreateLogoBadge(col, sp, fonts.MontserratExtraBold, 176f);
-            AddSpacer(col, 28f);
-
-            view.GreetingText = AddText(col, "Greeting", "Selamat Datang Penabung", fonts.MontserratBold, 44f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 64f);
-            AddText(col, "Prompt", "Mau menabung apa hari ini?", fonts.PoppinsRegular, 28f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 44f);
-
-            AddSpacer(col, 60f);
-            (view.PersonalSavingsButton, _) = CreatePillButton(col, "BtnTabunganku", sp.PillSolid, Gold, "TABUNGANKU", DarkTeal, fonts.MontserratExtraBold, 40f, 208f);
-            AddSpacer(col, 24f);
-            (view.SharedSavingsButton, _) = CreatePillButton(col, "BtnTabunganBersama", sp.PillSolid, Gold, "TABUNGAN BERSAMA", DarkTeal, fonts.MontserratExtraBold, 40f, 208f);
+            (view.SharedSavingsButton, _) = CreatePillButton(col, "BtnTabunganBersama", sp.BigPill, Gold, "TABUNGAN BERSAMA", DarkTeal, fonts.MontserratExtraBold, 46f, 232f);
             AddFlexibleSpacer(col, 32f);
 
             return view;
@@ -550,51 +652,53 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "PersonalListView", MintBg);
             var view = root.AddComponent<PersonalListView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 48f, 36f, 22f);
+            Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 24f);
             view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Daftar Tabungan", MedTeal);
 
-            var tabBar = CreateCardBox(col, "SegmentedTabs", sp.PillSolid, LightMintTrack, 12f, 8f);
-            AddLayoutElement(tabBar, -1f, 96f);
+            var tabBar = CreateCardBox(col, "SegmentedTabs", sp.MediumPill, LightMintTrack);
+            AddLayoutElement(tabBar, -1f, 112f, flexibleHeight: 0f);
             var tabH = tabBar.AddComponent<HorizontalLayoutGroup>();
-            tabH.padding = new RectOffset(10, 10, 8, 8);
-            tabH.spacing = 8f;
+            tabH.padding = new RectOffset(10, 10, 10, 10);
+            tabH.spacing = 10f;
             tabH.childControlWidth = true;
             tabH.childControlHeight = true;
             tabH.childForceExpandWidth = true;
             tabH.childForceExpandHeight = true;
 
-            (view.TabAllButton, view.TabAllBg, view.TabAllText) = CreateSegmentTab(tabBar.transform, sp.PillSolid, "Semua", fonts.PoppinsSemiBold);
-            (view.TabActiveButton, view.TabActiveBg, view.TabActiveText) = CreateSegmentTab(tabBar.transform, sp.PillSolid, "Sedang ditabung", fonts.PoppinsSemiBold);
-            (view.TabAchievedButton, view.TabAchievedBg, view.TabAchievedText) = CreateSegmentTab(tabBar.transform, sp.PillSolid, "Tercapai", fonts.PoppinsSemiBold);
+            (view.TabAllButton, view.TabAllBg, view.TabAllText) = CreateSegmentTab(tabBar.transform, sp.MediumPill, "Semua", fonts.PoppinsSemiBold);
+            (view.TabActiveButton, view.TabActiveBg, view.TabActiveText) = CreateSegmentTab(tabBar.transform, sp.MediumPill, "Sedang ditabung", fonts.PoppinsSemiBold);
+            (view.TabAchievedButton, view.TabAchievedBg, view.TabAchievedText) = CreateSegmentTab(tabBar.transform, sp.MediumPill, "Tercapai", fonts.PoppinsSemiBold);
 
             Transform scrollContent = CreateScrollView(col, "ScrollGoals");
-            view.ActiveSectionHeader = AddText(scrollContent, "ActiveHeader", "SEDANG DITABUNG", fonts.PoppinsBold, 26f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 38f);
-            var activeListGo = CreateVerticalGroup(scrollContent, "ActiveList", 20f);
+            view.ActiveSectionHeader = AddAutoText(scrollContent, "ActiveHeader", "SEDANG DITABUNG", fonts.PoppinsBold, 32f, Gold, TextAlignmentOptions.Left);
+            var activeListGo = CreateVerticalGroup(scrollContent, "ActiveList", 24f);
             view.ActiveListContainer = activeListGo.transform;
 
-            view.AchievedSectionHeader = AddText(scrollContent, "AchievedHeader", "SUDAH TERCAPAI", fonts.PoppinsBold, 26f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 38f);
-            var achievedListGo = CreateVerticalGroup(scrollContent, "AchievedList", 20f);
+            view.AchievedSectionHeader = AddAutoText(scrollContent, "AchievedHeader", "SUDAH TERCAPAI", fonts.PoppinsBold, 32f, Gold, TextAlignmentOptions.Left);
+            var achievedListGo = CreateVerticalGroup(scrollContent, "AchievedList", 24f);
             view.AchievedListContainer = achievedListGo.transform;
 
-            var emptyText = AddText(scrollContent, "EmptyState", "Belum ada target tabungan.\nTekan tombol di bawah untuk membuat impian pertamamu!", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Center, 120f);
+            var emptyText = AddAutoText(scrollContent, "EmptyState", "Belum ada target tabungan.\nTekan tombol di bawah untuk membuat impian pertamamu!", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Center);
             view.EmptyStateObject = emptyText.gameObject;
 
             view.CardTemplate = BuildPersonalGoalCardTemplate(scrollContent, sp, fonts);
-            (view.AddTargetButton, _) = CreatePillButton(col, "AddTargetButton", sp.PillSolid, Gold, "Tambah Target Baru", Color.white, fonts.MontserratBold, 32f, 106f);
+
+            var btnWrap = CreateCenteredWrapper(col, "AddTargetWrap", 118f);
+            (view.AddTargetButton, _) = CreatePillButton(btnWrap.transform, "AddTargetButton", sp.MediumPill, Gold, "Tambah Target Baru", Color.white, fonts.MontserratBold, 38f, 118f, 760f);
 
             return view;
         }
 
         private static PersonalGoalCardView BuildPersonalGoalCardTemplate(Transform parent, UiSprites sp, FontSet fonts)
         {
-            var cardGo = CreateCardBox(parent, "PersonalGoalCardTemplate", sp.Card, Color.white, 24f, 22f);
-            AddLayoutElement(cardGo, -1f, 220f);
+            var cardGo = CreateCardBox(parent, "PersonalGoalCardTemplate", sp.Card, Color.white);
+            AddLayoutElement(cardGo, -1f, -1f);
             var card = cardGo.AddComponent<PersonalGoalCardView>();
             card.CardButton = cardGo.AddComponent<Button>();
 
             var h = cardGo.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(24, 24, 20, 20);
-            h.spacing = 24f;
+            h.padding = new RectOffset(28, 28, 26, 26);
+            h.spacing = 26f;
             h.childAlignment = TextAnchor.MiddleLeft;
             h.childControlWidth = true;
             h.childControlHeight = true;
@@ -602,22 +706,23 @@ namespace Maynabunk.Editor
             h.childForceExpandHeight = false;
 
             var thumbGo = CreateChild(cardGo.transform, "Thumb");
-            AddLayoutElement(thumbGo, 152f, 152f);
+            AddLayoutElement(thumbGo, 168f, 168f);
             card.ThumbnailImage = thumbGo.AddComponent<Image>();
             card.ThumbnailImage.sprite = sp.DreamPlaceholder;
             card.ThumbnailImage.preserveAspect = true;
 
-            var info = CreateVerticalGroup(cardGo.transform, "Info", 10f);
+            var info = CreateVerticalGroup(cardGo.transform, "Info", 14f);
             AddLayoutElement(info, -1f, -1f, flexibleWidth: 1f);
 
-            card.TitleText = AddText(info.transform, "Title", "[NAMA TABUNGAN]", fonts.MontserratBold, 30f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 42f);
+            card.TitleText = AddAutoText(info.transform, "Title", "[NAMA TABUNGAN]", fonts.MontserratBold, 36f, MedTeal, TextAlignmentOptions.Left);
 
-            var (barContainer, barFill) = CreateProgressBar(info.transform, sp, Gold, 24f);
+            var (barContainer, barComp, barFill) = CreateRoundedProgressBar(info.transform, sp, Gold, 32f, 0.45f);
             card.ProgressBarContainer = barContainer;
+            card.ProgressBar = barComp;
             card.ProgressFillImage = barFill;
 
-            card.StatsText = AddText(info.transform, "Stats", "Rp 0 / Rp 0 - 0%", fonts.PoppinsSemiBold, 24f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 36f);
-            card.AchievedDateText = AddText(info.transform, "AchievedDate", "Tercapai dalam 1 hari", fonts.PoppinsRegular, 22f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 34f);
+            card.StatsText = AddAutoText(info.transform, "Stats", "Rp 0 / Rp 0 - 0%", fonts.PoppinsSemiBold, 28f, Gold, TextAlignmentOptions.Left);
+            card.AchievedDateText = AddAutoText(info.transform, "AchievedDate", "Tercapai dalam 1 hari", fonts.PoppinsRegular, 26f, Gold, TextAlignmentOptions.Left);
 
             return card;
         }
@@ -628,45 +733,47 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "CreateDreamView", MintBg);
             var view = root.AddComponent<CreateDreamView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 56f, 40f, 20f);
+            Transform col = CreateCenteredColumn(root.transform, 56f, 44f, 22f);
             view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Apa Impianmu?", MedTeal);
-            AddText(col, "Subtitle", "Foto dan harga akan tampil di halaman utama sebagai pengingat target.", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 76f);
+            AddAutoText(col, "Subtitle", "Foto dan harga akan tampil di halaman utama sebagai pengingat target.", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Left);
+            AddSpacer(col, 6f);
 
-            var imgCard = CreateCardBox(col, "UploadImageCard", sp.Card, Color.white, 24f, 24f);
+            var imgCard = CreateCardBox(col, "UploadImageCard", sp.Card, Color.white);
             AddLayoutElement(imgCard, -1f, 440f);
             view.UploadImageButton = imgCard.AddComponent<Button>();
 
             var previewGo = CreateChild(imgCard.transform, "PreviewImage");
-            StretchFull(previewGo, 18f);
+            StretchFull(previewGo, 20f);
             view.PreviewImage = previewGo.AddComponent<Image>();
             view.PreviewImage.preserveAspect = true;
             previewGo.SetActive(false);
 
-            var placeholderGo = CreateVerticalGroup(imgCard.transform, "PlaceholderGroup", 16f);
+            var placeholderGo = CreateVerticalGroup(imgCard.transform, "PlaceholderGroup", 18f);
             StretchFull(placeholderGo);
             var phLayout = placeholderGo.GetComponent<VerticalLayoutGroup>();
             phLayout.childAlignment = TextAnchor.MiddleCenter;
             phLayout.childForceExpandWidth = false;
 
             var iconGo = CreateChild(placeholderGo.transform, "DreamIcon");
-            AddLayoutElement(iconGo, 192f, 144f);
+            AddLayoutElement(iconGo, 210f, 158f);
             var iconImg = iconGo.AddComponent<Image>();
             iconImg.sprite = sp.DreamPlaceholder;
             iconImg.preserveAspect = true;
 
-            view.ImageStatusText = AddText(placeholderGo.transform, "UploadLabel", "Unggah Gambar", fonts.MontserratBold, 30f, FontStyles.Normal, Gold, TextAlignmentOptions.Center, 44f);
+            view.ImageStatusText = AddAutoText(placeholderGo.transform, "UploadLabel", "Unggah Gambar", fonts.MontserratBold, 36f, Gold, TextAlignmentOptions.Center);
             view.PlaceholderGroup = placeholderGo;
 
-            AddSpacer(col, 8f);
-            AddText(col, "LabelTitle", "Impianmu", fonts.PoppinsBold, 28f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 40f);
-            view.TitleInput = CreatePillInput(col, sp.PillSolid, Color.white, fonts.PoppinsRegular, "Contoh : Liburan ke Jepang", TMP_InputField.ContentType.Standard);
-
-            AddText(col, "LabelTarget", "Nominal Harga", fonts.PoppinsBold, 28f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 40f);
-            view.TargetAmountInput = CreatePillInput(col, sp.PillSolid, Color.white, fonts.PoppinsRegular, "Rp. 5.000.000", TMP_InputField.ContentType.IntegerNumber);
-
-            view.ErrorText = AddText(col, "ErrorText", "", fonts.PoppinsRegular, 24f, FontStyles.Normal, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center, 44f);
             AddSpacer(col, 10f);
-            (view.StartSavingButton, _) = CreatePillButton(col, "StartSavingButton", sp.PillSolid, Gold, "Mulai Menabung", Color.white, fonts.MontserratBold, 32f, 108f);
+            AddAutoText(col, "LabelTitle", "Impianmu", fonts.PoppinsBold, 34f, MedTeal, TextAlignmentOptions.Left);
+            view.TitleInput = CreatePillInput(col, sp.MediumPill, Color.white, fonts.PoppinsRegular, "Contoh : Liburan ke Jepang", TMP_InputField.ContentType.Standard, 112f, 34f);
+
+            AddAutoText(col, "LabelTarget", "Nominal Harga", fonts.PoppinsBold, 34f, MedTeal, TextAlignmentOptions.Left);
+            view.TargetAmountInput = CreatePillInput(col, sp.MediumPill, Color.white, fonts.PoppinsRegular, "Rp. 5.000.000", TMP_InputField.ContentType.IntegerNumber, 112f, 34f);
+
+            view.ErrorText = AddAutoText(col, "ErrorText", "", fonts.PoppinsRegular, 28f, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center);
+            AddSpacer(col, 14f);
+            var btnWrap = CreateCenteredWrapper(col, "StartBtnWrap", 118f);
+            (view.StartSavingButton, _) = CreatePillButton(btnWrap.transform, "StartSavingButton", sp.MediumPill, Gold, "Mulai Menabung", Color.white, fonts.MontserratBold, 38f, 118f, 760f);
             AddFlexibleSpacer(col, 24f);
 
             return view;
@@ -678,64 +785,69 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "PersonalDetailView", MintBg);
             var view = root.AddComponent<PersonalDetailView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 48f, 36f, 18f);
+            Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 20f);
 
-            var topRow = CreateHorizontalRow(col, "TopRow", 12f, TextAnchor.MiddleLeft);
-            AddLayoutElement(topRow, -1f, 76f);
+            var topRow = CreateHorizontalRow(col, "TopRow", 16f, TextAnchor.MiddleLeft);
+            AddLayoutElement(topRow, -1f, 92f);
             view.BackButton = CreateCircleBackButton(topRow.transform, sp);
-            var brand = AddText(topRow.transform, "Brand", "MAYNABUNK", fonts.MontserratExtraBold, 42f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 64f);
-            AddLayoutElement(brand.gameObject, -1f, 64f, flexibleWidth: 1f);
-            view.DayCounterText = AddText(topRow.transform, "DayCounter", "Hari Ke-1", fonts.PoppinsSemiBold, 28f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 48f);
+            var brand = AddAutoText(topRow.transform, "Brand", "MAYNABUNK", fonts.MontserratExtraBold, 50f, Gold, TextAlignmentOptions.Left);
+            AddLayoutElement(brand.gameObject, -1f, 68f, flexibleWidth: 1f);
+            view.DayCounterText = AddInlineText(topRow.transform, "DayCounter", "Hari Ke-1", fonts.PoppinsSemiBold, 32f, MedTeal);
 
-            var imgCard = CreateCardBox(col, "DreamCard", sp.Card, Color.white, 16f, 16f);
-            AddLayoutElement(imgCard, -1f, 390f);
+            var imgCard = CreateCardBox(col, "DreamCard", sp.Card, Color.white);
+            AddLayoutElement(imgCard, -1f, 380f);
             var dreamImgGo = CreateChild(imgCard.transform, "DreamImage");
-            StretchFull(dreamImgGo, 16f);
+            StretchFull(dreamImgGo, 18f);
             view.DreamImage = dreamImgGo.AddComponent<Image>();
             view.DreamImage.preserveAspect = true;
             dreamImgGo.SetActive(false);
 
-            var ph = CreateVerticalGroup(imgCard.transform, "Placeholder", 12f);
+            var ph = CreateVerticalGroup(imgCard.transform, "Placeholder", 14f);
             StretchFull(ph);
             ph.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             ph.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
             var phImgGo = CreateChild(ph.transform, "PhIcon");
-            AddLayoutElement(phImgGo, 192f, 144f);
-            phImgGo.AddComponent<Image>().sprite = sp.DreamPlaceholder;
-            AddText(ph.transform, "PhLabel", "Gambar Impian", fonts.MontserratBold, 30f, FontStyles.Normal, Gold, TextAlignmentOptions.Center, 44f);
+            AddLayoutElement(phImgGo, 200f, 150f);
+            var phImg = phImgGo.AddComponent<Image>();
+            phImg.sprite = sp.DreamPlaceholder;
+            phImg.preserveAspect = true;
+            AddAutoText(ph.transform, "PhLabel", "Gambar Impian", fonts.MontserratBold, 34f, Gold, TextAlignmentOptions.Center);
             view.PlaceholderGroup = ph;
 
-            view.GoalTitleText = AddText(col, "GoalTitle", "[Nama Barang]", fonts.MontserratBold, 44f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 58f);
-            view.CollectedSummaryText = AddText(col, "Summary", "Terkumpul Rp 0 dari Rp 0", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 40f);
+            view.GoalTitleText = AddAutoText(col, "GoalTitle", "[Nama Barang]", fonts.MontserratBold, 50f, MedTeal, TextAlignmentOptions.Left);
+            view.CollectedSummaryText = AddAutoText(col, "Summary", "Terkumpul Rp 0 dari Rp 0", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Left);
 
-            var (_, fill) = CreateProgressBar(col, sp, Gold, 28f);
+            var (_, barComp, fill) = CreateRoundedProgressBar(col, sp, Gold, 34f, 0.45f);
+            view.ProgressBar = barComp;
             view.ProgressFillImage = fill;
 
             var statRow = CreateHorizontalRow(col, "StatRow", 12f, TextAnchor.MiddleLeft);
-            AddLayoutElement(statRow, -1f, 44f);
-            view.PercentText = AddText(statRow.transform, "Percent", "0% tercapai", fonts.PoppinsBold, 26f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 40f);
-            AddLayoutElement(view.PercentText.gameObject, -1f, 40f, flexibleWidth: 1f);
-            view.RemainingText = AddText(statRow.transform, "Remaining", "Sisa Rp 0", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 40f);
+            AddLayoutElement(statRow, -1f, 48f);
+            view.PercentText = AddAutoText(statRow.transform, "Percent", "0% tercapai", fonts.PoppinsBold, 32f, Gold, TextAlignmentOptions.Left);
+            AddLayoutElement(view.PercentText.gameObject, -1f, 48f, flexibleWidth: 1f);
+            view.RemainingText = AddInlineText(statRow.transform, "Remaining", "Sisa Rp 0", fonts.PoppinsRegular, 32f, MedTeal);
 
-            (view.RecordTodayButton, _) = CreatePillButton(col, "RecordTodayButton", sp.PillSolid, Gold, "Catat Tabungan Hari ini", Color.white, fonts.MontserratBold, 32f, 108f);
+            (view.RecordTodayButton, _) = CreatePillButton(col, "RecordTodayButton", sp.MediumPill, Gold, "Catat Tabungan Hari ini", Color.white, fonts.MontserratBold, 38f, 118f);
 
-            AddText(col, "HistoryHeader", "Riwayat Tabungan", fonts.MontserratBold, 32f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 46f);
+            AddAutoText(col, "HistoryHeader", "Riwayat Tabungan", fonts.MontserratBold, 38f, MedTeal, TextAlignmentOptions.Left);
 
             Transform scrollContent = CreateScrollView(col, "HistoryScroll");
             view.HistoryListContainer = scrollContent;
-            var emptyTxt = AddText(scrollContent, "EmptyHistory", "Belum ada riwayat setoran.", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Center, 64f);
+            var emptyTxt = AddAutoText(scrollContent, "EmptyHistory", "Belum ada riwayat setoran.", fonts.PoppinsRegular, 30f, MedTeal, TextAlignmentOptions.Center);
             view.EmptyHistoryObject = emptyTxt.gameObject;
 
-            var rowGo = CreateCardBox(scrollContent, "DepositItemTemplate", sp.PillSolid, Color.white, 28f, 14f);
-            AddLayoutElement(rowGo, -1f, 88f);
+            var rowGo = CreateCardBox(scrollContent, "DepositItemTemplate", sp.MediumPill, Color.white);
+            AddLayoutElement(rowGo, -1f, 96f, flexibleHeight: 0f);
             var h = rowGo.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(28, 28, 12, 12);
+            h.padding = new RectOffset(32, 32, 14, 14);
+            h.childAlignment = TextAnchor.MiddleLeft;
             h.childControlWidth = true;
             h.childControlHeight = true;
             h.childForceExpandWidth = true;
+            h.childForceExpandHeight = false;
             var depItem = rowGo.AddComponent<PersonalDepositItemView>();
-            depItem.DateText = AddText(rowGo.transform, "Date", "24 Nov 2026", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            depItem.AmountText = AddText(rowGo.transform, "Amount", "+Rp 50.000", fonts.PoppinsBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 44f);
+            depItem.DateText = AddAutoText(rowGo.transform, "Date", "24 Nov 2026", fonts.PoppinsRegular, 30f, MedTeal, TextAlignmentOptions.Left);
+            depItem.AmountText = AddAutoText(rowGo.transform, "Amount", "+Rp 50.000", fonts.PoppinsBold, 30f, MedTeal, TextAlignmentOptions.Right);
             view.HistoryItemTemplate = depItem;
 
             return view;
@@ -747,51 +859,57 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "RecordPersonalDepositView", MintBg);
             var view = root.AddComponent<RecordPersonalDepositView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 52f, 40f, 24f);
+            Transform col = CreateCenteredColumn(root.transform, 52f, 44f, 26f);
             view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Catat tabungan hari ini", MedTeal);
-            AddText(col, "Sub", "Cukup masukkan uang yang berhasil kamu sisihkan hari ini.", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 72f);
+            AddAutoText(col, "Sub", "Cukup masukkan uang yang berhasil kamu sisihkan hari ini.", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Left);
 
-            var amountCard = CreateCardBox(col, "AmountCard", sp.Card, Color.white, 32f, 28f);
-            AddLayoutElement(amountCard, -1f, 410f);
+            var amountCard = CreateCardBox(col, "AmountCard", sp.Card, Color.white);
+            AddLayoutElement(amountCard, -1f, -1f);
             var cardV = amountCard.AddComponent<VerticalLayoutGroup>();
-            cardV.padding = new RectOffset(32, 32, 26, 26);
-            cardV.spacing = 18f;
+            cardV.padding = new RectOffset(36, 36, 32, 32);
+            cardV.spacing = 24f;
             cardV.childControlWidth = true;
-            cardV.childControlHeight = false;
+            cardV.childControlHeight = true;
             cardV.childForceExpandWidth = true;
+            cardV.childForceExpandHeight = false;
 
-            AddText(amountCard.transform, "Label", "Jumlah ditabung", fonts.PoppinsRegular, 26f, FontStyles.Normal, MutedGray, TextAlignmentOptions.Left, 40f);
+            AddAutoText(amountCard.transform, "Label", "Jumlah ditabung", fonts.PoppinsRegular, 32f, MutedGray, TextAlignmentOptions.Left);
             view.AmountInput = CreateBigRupiahInput(amountCard.transform, sp, fonts);
 
             var chipsRow = CreateHorizontalRow(amountCard.transform, "ChipsRow", 16f, TextAnchor.MiddleCenter);
-            AddLayoutElement(chipsRow, -1f, 84f);
+            AddLayoutElement(chipsRow, -1f, 92f);
             chipsRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
-            (view.Chip1Button, view.Chip1Text) = CreatePillButton(chipsRow.transform, "Chip1", sp.PillSolid, LightMintTrack, "Rp 10.000", MedTeal, fonts.PoppinsSemiBold, 24f, 76f);
-            (view.Chip2Button, view.Chip2Text) = CreatePillButton(chipsRow.transform, "Chip2", sp.PillSolid, LightMintTrack, "Rp 25.000", MedTeal, fonts.PoppinsSemiBold, 24f, 76f);
-            (view.Chip3Button, view.Chip3Text) = CreatePillButton(chipsRow.transform, "Chip3", sp.PillSolid, LightMintTrack, "Rp 50.000", MedTeal, fonts.PoppinsSemiBold, 24f, 76f);
+            (view.Chip1Button, view.Chip1Text) = CreatePillButton(chipsRow.transform, "Chip1", sp.SmallPill, LightMintTrack, "Rp 10.000", MedTeal, fonts.PoppinsSemiBold, 28f, 88f);
+            (view.Chip2Button, view.Chip2Text) = CreatePillButton(chipsRow.transform, "Chip2", sp.SmallPill, LightMintTrack, "Rp 25.000", MedTeal, fonts.PoppinsSemiBold, 28f, 88f);
+            (view.Chip3Button, view.Chip3Text) = CreatePillButton(chipsRow.transform, "Chip3", sp.SmallPill, LightMintTrack, "Rp 50.000", MedTeal, fonts.PoppinsSemiBold, 28f, 88f);
 
-            var dateCard = CreateCardBox(col, "DateRow", sp.PillSolid, Color.white, 32f, 16f);
-            AddLayoutElement(dateCard, -1f, 88f);
+            var dateCard = CreateCardBox(col, "DateRow", sp.MediumPill, Color.white);
+            AddLayoutElement(dateCard, -1f, 96f, flexibleHeight: 0f);
             var dh = dateCard.AddComponent<HorizontalLayoutGroup>();
-            dh.padding = new RectOffset(32, 32, 16, 16);
+            dh.padding = new RectOffset(36, 36, 16, 16);
+            dh.childAlignment = TextAnchor.MiddleLeft;
             dh.childControlWidth = true;
             dh.childControlHeight = true;
             dh.childForceExpandWidth = true;
-            AddText(dateCard.transform, "DateLabel", "Tanggal", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            view.DateValueText = AddText(dateCard.transform, "DateVal", "Hari ini", fonts.PoppinsBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 44f);
+            dh.childForceExpandHeight = false;
+            AddAutoText(dateCard.transform, "DateLabel", "Tanggal", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Left);
+            view.DateValueText = AddAutoText(dateCard.transform, "DateVal", "Hari ini", fonts.PoppinsBold, 32f, MedTeal, TextAlignmentOptions.Right);
 
-            var previewCard = CreateCardBox(col, "PreviewBox", sp.Card, LightMintTrack, 28f, 22f);
-            AddLayoutElement(previewCard, -1f, 130f);
+            var previewCard = CreateCardBox(col, "PreviewBox", sp.Card, LightMintTrack);
+            AddLayoutElement(previewCard, -1f, -1f);
             var pv = previewCard.AddComponent<VerticalLayoutGroup>();
-            pv.padding = new RectOffset(28, 28, 20, 20);
+            pv.padding = new RectOffset(32, 32, 26, 26);
             pv.childControlWidth = true;
             pv.childControlHeight = true;
-            view.RemainingPreviewText = AddText(previewCard.transform, "PreviewText", "Setelah ini, sisa target menjadi Rp 0.", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 80f);
+            pv.childForceExpandWidth = true;
+            pv.childForceExpandHeight = false;
+            view.RemainingPreviewText = AddAutoText(previewCard.transform, "PreviewText", "Setelah ini, sisa target menjadi Rp 0.", fonts.PoppinsRegular, 30f, MedTeal, TextAlignmentOptions.Left);
 
-            view.ErrorText = AddText(col, "ErrorText", "", fonts.PoppinsRegular, 24f, FontStyles.Normal, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center, 40f);
+            view.ErrorText = AddAutoText(col, "ErrorText", "", fonts.PoppinsRegular, 28f, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center);
             AddFlexibleSpacer(col, 24f);
-            (view.SaveButton, _) = CreatePillButton(col, "SaveButton", sp.PillSolid, Gold, "Simpan", Color.white, fonts.MontserratBold, 32f, 108f);
+            var btnWrap = CreateCenteredWrapper(col, "SaveWrap", 118f);
+            (view.SaveButton, _) = CreatePillButton(btnWrap.transform, "SaveButton", sp.MediumPill, Gold, "Simpan", Color.white, fonts.MontserratBold, 38f, 118f, 640f);
             AddSpacer(col, 24f);
 
             return view;
@@ -803,59 +921,63 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "GoalAchievedView", Gold);
             var view = root.AddComponent<GoalAchievedView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 56f, 64f, 22f);
+            Transform col = CreateCenteredColumn(root.transform, 56f, 64f, 24f);
+            AddFlexibleSpacer(col, 16f);
 
             var circleGo = CreateChild(col, "CheckCircle");
-            AddLayoutElement(circleGo, 230f, 230f);
+            AddLayoutElement(circleGo, 250f, 250f);
             var circleImg = circleGo.AddComponent<Image>();
             circleImg.sprite = sp.Circle;
+            circleImg.preserveAspect = true;
             circleImg.color = Color.white;
             var checkGo = CreateChild(circleGo.transform, "CheckMark");
-            StretchFull(checkGo, 46f);
+            StretchFull(checkGo, 50f);
             var checkImg = checkGo.AddComponent<Image>();
             checkImg.sprite = sp.CheckIcon;
             checkImg.preserveAspect = true;
 
-            AddText(col, "Title", "Target Tercapai", fonts.MontserratExtraBold, 50f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center, 64f);
-            AddText(col, "Sub", "Kamu disiplin menabung sampai barang impianmu terbeli. Hebat!", fonts.PoppinsRegular, 26f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center, 76f);
+            AddAutoText(col, "Title", "Target Tercapai", fonts.MontserratExtraBold, 58f, Color.white, TextAlignmentOptions.Center);
+            AddAutoText(col, "Sub", "Kamu disiplin menabung sampai barang impianmu terbeli. Hebat!", fonts.PoppinsRegular, 32f, Color.white, TextAlignmentOptions.Center);
 
-            var card = CreateCardBox(col, "SummaryCard", sp.Card, Color.white, 32f, 28f);
-            AddLayoutElement(card, -1f, 620f);
+            var card = CreateCardBox(col, "SummaryCard", sp.Card, Color.white);
+            AddLayoutElement(card, -1f, -1f);
             var cv = card.AddComponent<VerticalLayoutGroup>();
-            cv.padding = new RectOffset(32, 32, 28, 28);
-            cv.spacing = 14f;
+            cv.padding = new RectOffset(36, 36, 32, 32);
+            cv.spacing = 16f;
             cv.childControlWidth = true;
-            cv.childControlHeight = false;
+            cv.childControlHeight = true;
             cv.childForceExpandWidth = true;
+            cv.childForceExpandHeight = false;
 
-            var imgBox = CreateCardBox(card.transform, "ImageBox", sp.Card, SoftCardMint, 12f, 12f);
+            var imgBox = CreateCardBox(card.transform, "ImageBox", sp.Card, SoftCardMint);
             AddLayoutElement(imgBox, -1f, 340f);
             var dreamImgGo = CreateChild(imgBox.transform, "DreamImage");
-            StretchFull(dreamImgGo, 12f);
+            StretchFull(dreamImgGo, 14f);
             view.DreamImage = dreamImgGo.AddComponent<Image>();
             view.DreamImage.preserveAspect = true;
             dreamImgGo.SetActive(false);
 
-            view.PlaceholderImageLabel = AddText(imgBox.transform, "PlaceholderLabel", "Gambar Impian", fonts.MontserratBold, 30f, FontStyles.Normal, Gold, TextAlignmentOptions.Center, 310f);
+            view.PlaceholderImageLabel = AddAutoText(imgBox.transform, "PlaceholderLabel", "Gambar Impian", fonts.MontserratBold, 34f, Gold, TextAlignmentOptions.Center);
             StretchFull(view.PlaceholderImageLabel.gameObject);
 
-            view.GoalTitleText = AddText(card.transform, "GoalTitle", "[NAMA BARANG]", fonts.MontserratBold, 32f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 48f);
+            view.GoalTitleText = AddAutoText(card.transform, "GoalTitle", "[NAMA BARANG]", fonts.MontserratBold, 40f, MedTeal, TextAlignmentOptions.Left);
 
             var row1 = CreateHorizontalRow(card.transform, "TotalRow", 10f, TextAnchor.MiddleLeft);
-            AddLayoutElement(row1, -1f, 44f);
+            AddLayoutElement(row1, -1f, 48f);
             row1.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-            AddText(row1.transform, "L1", "Total terkumpul", fonts.PoppinsRegular, 25f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 40f);
-            view.TotalCollectedText = AddText(row1.transform, "V1", "Rp 0", fonts.PoppinsBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 40f);
+            AddAutoText(row1.transform, "L1", "Total terkumpul", fonts.PoppinsRegular, 30f, MedTeal, TextAlignmentOptions.Left);
+            view.TotalCollectedText = AddAutoText(row1.transform, "V1", "Rp 0", fonts.PoppinsBold, 32f, MedTeal, TextAlignmentOptions.Right);
 
             var row2 = CreateHorizontalRow(card.transform, "DaysRow", 10f, TextAnchor.MiddleLeft);
-            AddLayoutElement(row2, -1f, 44f);
+            AddLayoutElement(row2, -1f, 48f);
             row2.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-            AddText(row2.transform, "L2", "Lama Menabung", fonts.PoppinsRegular, 25f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 40f);
-            view.DurationDaysText = AddText(row2.transform, "V2", "1 hari", fonts.PoppinsBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 40f);
+            AddAutoText(row2.transform, "L2", "Lama Menabung", fonts.PoppinsRegular, 30f, MedTeal, TextAlignmentOptions.Left);
+            view.DurationDaysText = AddAutoText(row2.transform, "V2", "1 hari", fonts.PoppinsBold, 32f, MedTeal, TextAlignmentOptions.Right);
 
             AddFlexibleSpacer(col, 24f);
-            (view.CreateNewTargetButton, _) = CreatePillButton(col, "NewTargetBtn", sp.PillSolid, Color.white, "Buat Target Baru", Gold, fonts.MontserratBold, 32f, 108f);
-            view.BackToListButton = CreateTextButton(col, "Lihat Daftar Tabungan", fonts.PoppinsSemiBold, 26f, Color.white);
+            var btnWrap = CreateCenteredWrapper(col, "NewTargetWrap", 118f);
+            (view.CreateNewTargetButton, _) = CreatePillButton(btnWrap.transform, "NewTargetBtn", sp.MediumPill, Color.white, "Buat Target Baru", Gold, fonts.MontserratBold, 38f, 118f, 740f);
+            view.BackToListButton = CreateAutoWidthTextButton(col, "Lihat Daftar Tabungan", fonts.PoppinsSemiBold, 32f, Color.white);
 
             return view;
         }
@@ -866,19 +988,19 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "SharedGroupsView", MintBg);
             var view = root.AddComponent<SharedGroupsView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 48f, 36f, 22f);
+            Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 24f);
             view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Tabungan Bersama", DarkTeal);
 
             var btnRow = CreateHorizontalRow(col, "ActionRow", 20f, TextAnchor.MiddleCenter);
-            AddLayoutElement(btnRow, -1f, 108f);
+            AddLayoutElement(btnRow, -1f, 114f);
             btnRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
-            (view.CreateGroupButton, _) = CreatePillButton(btnRow.transform, "BtnBuatGrup", sp.PillSolid, Gold, "Buat Grup", Color.white, fonts.MontserratBold, 30f, 102f);
-            (view.JoinGroupButton, _) = CreateOutlinedPillButton(btnRow.transform, "BtnGabungGrup", sp.PillOutline, DarkTeal, "Gabung Grup", DarkTeal, fonts.MontserratBold, 30f, 102f);
+            (view.CreateGroupButton, _) = CreatePillButton(btnRow.transform, "BtnBuatGrup", sp.MediumPill, Gold, "Buat Grup", Color.white, fonts.MontserratBold, 34f, 110f);
+            (view.JoinGroupButton, _) = CreateOutlinedPillButton(btnRow.transform, "BtnGabungGrup", sp.MediumPillOutline, sp.MediumPill, DarkTeal, "Gabung Grup", DarkTeal, fonts.MontserratBold, 34f, 110f);
 
             Transform scrollContent = CreateScrollView(col, "GroupsScroll");
             view.GroupsContainer = scrollContent;
-            var emptyTxt = AddText(scrollContent, "EmptyGroups", "Belum tergabung di grup tabungan.\nBuat grup baru atau masukkan kode undangan!", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Center, 120f);
+            var emptyTxt = AddAutoText(scrollContent, "EmptyGroups", "Belum tergabung di grup tabungan.\nBuat grup baru atau masukkan kode undangan!", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Center);
             view.EmptyStateObject = emptyTxt.gameObject;
 
             view.GroupCardTemplate = BuildGroupCardTemplate(scrollContent, sp, fonts);
@@ -887,33 +1009,35 @@ namespace Maynabunk.Editor
 
         private static GroupCardView BuildGroupCardTemplate(Transform parent, UiSprites sp, FontSet fonts)
         {
-            var cardGo = CreateCardBox(parent, "GroupCardTemplate", sp.Card, Color.white, 28f, 24f);
-            AddLayoutElement(cardGo, -1f, 260f);
+            var cardGo = CreateCardBox(parent, "GroupCardTemplate", sp.Card, Color.white);
+            AddLayoutElement(cardGo, -1f, -1f);
             var card = cardGo.AddComponent<GroupCardView>();
             card.CardButton = cardGo.AddComponent<Button>();
 
             var v = cardGo.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(28, 28, 24, 24);
-            v.spacing = 12f;
+            v.padding = new RectOffset(32, 32, 28, 28);
+            v.spacing = 16f;
             v.childControlWidth = true;
-            v.childControlHeight = false;
+            v.childControlHeight = true;
             v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
 
             var top = CreateHorizontalRow(cardGo.transform, "Top", 12f, TextAnchor.MiddleLeft);
-            AddLayoutElement(top, -1f, 48f);
-            card.GroupNameText = AddText(top.transform, "GroupName", "[NAMA GRUP]", fonts.MontserratBold, 32f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            AddLayoutElement(card.GroupNameText.gameObject, -1f, 44f, flexibleWidth: 1f);
-            (card.RoleBadgeBg, card.RoleBadgeText) = CreateBadgePill(top.transform, sp.PillSolid, Gold, "Admin", Color.white, fonts.PoppinsSemiBold, 160f, 44f);
+            AddLayoutElement(top, -1f, 58f);
+            card.GroupNameText = AddAutoText(top.transform, "GroupName", "[NAMA GRUP]", fonts.MontserratBold, 38f, MedTeal, TextAlignmentOptions.Left);
+            AddLayoutElement(card.GroupNameText.gameObject, -1f, 54f, flexibleWidth: 1f);
+            (card.RoleBadgeBg, card.RoleBadgeText) = CreateBadgePill(top.transform, sp.SmallPill, Gold, "Admin", Color.white, fonts.PoppinsSemiBold, 196f, 54f);
 
-            card.MetaText = AddText(cardGo.transform, "Meta", "1 anggota - tenggat -", fonts.PoppinsRegular, 24f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
-            var (_, fill) = CreateProgressBar(cardGo.transform, sp, DarkTeal, 26f);
+            card.MetaText = AddAutoText(cardGo.transform, "Meta", "1 anggota - tenggat -", fonts.PoppinsRegular, 28f, MedTeal, TextAlignmentOptions.Left);
+            var (_, barComp, fill) = CreateRoundedProgressBar(cardGo.transform, sp, DarkTeal, 32f, 0.45f);
+            card.ProgressBar = barComp;
             card.ProgressFillImage = fill;
 
             var bot = CreateHorizontalRow(cardGo.transform, "Bottom", 10f, TextAnchor.MiddleLeft);
-            AddLayoutElement(bot, -1f, 40f);
-            card.ProgressSummaryText = AddText(bot.transform, "Summary", "Rp 0 dari Rp 0", fonts.PoppinsRegular, 24f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
-            AddLayoutElement(card.ProgressSummaryText.gameObject, -1f, 36f, flexibleWidth: 1f);
-            card.PercentText = AddText(bot.transform, "Percent", "0%", fonts.PoppinsBold, 26f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Right, 36f);
+            AddLayoutElement(bot, -1f, 44f);
+            card.ProgressSummaryText = AddAutoText(bot.transform, "Summary", "Rp 0 dari Rp 0", fonts.PoppinsRegular, 28f, MedTeal, TextAlignmentOptions.Left);
+            AddLayoutElement(card.ProgressSummaryText.gameObject, -1f, 44f, flexibleWidth: 1f);
+            card.PercentText = AddInlineText(bot.transform, "Percent", "0%", fonts.PoppinsBold, 30f, DarkTeal);
 
             return card;
         }
@@ -924,48 +1048,51 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "CreateOrJoinGroupView", MintBg);
             var view = root.AddComponent<CreateOrJoinGroupView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 48f, 36f, 22f);
+            Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 22f);
             view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Buat atau Gabung", MedTeal);
 
             Transform scrollContent = CreateScrollView(col, "ScrollBody");
 
-            var createCard = CreateCardBox(scrollContent, "CreateGroupCard", sp.Card, Color.white, 30f, 26f);
-            AddLayoutElement(createCard, -1f, 670f);
+            var createCard = CreateCardBox(scrollContent, "CreateGroupCard", sp.Card, Color.white);
+            AddLayoutElement(createCard, -1f, -1f);
             var cv = createCard.AddComponent<VerticalLayoutGroup>();
-            cv.padding = new RectOffset(30, 30, 26, 26);
-            cv.spacing = 12f;
+            cv.padding = new RectOffset(36, 36, 32, 32);
+            cv.spacing = 14f;
             cv.childControlWidth = true;
-            cv.childControlHeight = false;
+            cv.childControlHeight = true;
             cv.childForceExpandWidth = true;
+            cv.childForceExpandHeight = false;
 
-            AddText(createCard.transform, "H1", "Buat grup baru", fonts.MontserratBold, 32f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            AddText(createCard.transform, "L1", "Nama grup", fonts.PoppinsSemiBold, 25f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
-            view.GroupNameInput = CreateOutlinedPillInput(createCard.transform, sp.PillOutline, MedTeal, fonts.PoppinsRegular, "Contoh: Liburan Bali", TMP_InputField.ContentType.Standard);
+            AddAutoText(createCard.transform, "H1", "Buat grup baru", fonts.MontserratBold, 38f, MedTeal, TextAlignmentOptions.Left);
+            AddAutoText(createCard.transform, "L1", "Nama grup", fonts.PoppinsSemiBold, 30f, MedTeal, TextAlignmentOptions.Left);
+            view.GroupNameInput = CreateOutlinedPillInput(createCard.transform, sp.MediumPillOutline, sp.MediumPill, MedTeal, fonts.PoppinsRegular, "Contoh: Liburan Bali", TMP_InputField.ContentType.Standard, 106f, 32f);
 
-            AddText(createCard.transform, "L2", "Target jumlah", fonts.PoppinsSemiBold, 25f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
-            view.TargetAmountInput = CreateOutlinedPillInput(createCard.transform, sp.PillOutline, MedTeal, fonts.PoppinsRegular, "Rp 5.000.000", TMP_InputField.ContentType.IntegerNumber);
+            AddAutoText(createCard.transform, "L2", "Target jumlah", fonts.PoppinsSemiBold, 30f, MedTeal, TextAlignmentOptions.Left);
+            view.TargetAmountInput = CreateOutlinedPillInput(createCard.transform, sp.MediumPillOutline, sp.MediumPill, MedTeal, fonts.PoppinsRegular, "Rp 5.000.000", TMP_InputField.ContentType.IntegerNumber, 106f, 32f);
 
-            AddText(createCard.transform, "L3", "Deadline", fonts.PoppinsSemiBold, 25f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
-            view.DeadlineInput = CreateOutlinedPillInput(createCard.transform, sp.PillOutline, MedTeal, fonts.PoppinsRegular, "31/12/2026", TMP_InputField.ContentType.Standard);
+            AddAutoText(createCard.transform, "L3", "Deadline", fonts.PoppinsSemiBold, 30f, MedTeal, TextAlignmentOptions.Left);
+            view.DeadlineInput = CreateOutlinedPillInput(createCard.transform, sp.MediumPillOutline, sp.MediumPill, MedTeal, fonts.PoppinsRegular, "31/12/2026", TMP_InputField.ContentType.Standard, 106f, 32f);
 
-            AddSpacer(createCard.transform, 6f);
-            (view.CreateGroupButton, _) = CreatePillButton(createCard.transform, "BtnBuat", sp.PillSolid, Gold, "Buat Grup", Color.white, fonts.MontserratBold, 30f, 100f);
+            AddSpacer(createCard.transform, 10f);
+            (view.CreateGroupButton, _) = CreatePillButton(createCard.transform, "BtnBuat", sp.MediumPill, Gold, "Buat Grup", Color.white, fonts.MontserratBold, 36f, 112f);
 
-            var joinCard = CreateCardBox(scrollContent, "JoinGroupCard", sp.Card, Color.white, 30f, 26f);
-            AddLayoutElement(joinCard, -1f, 360f);
+            var joinCard = CreateCardBox(scrollContent, "JoinGroupCard", sp.Card, Color.white);
+            AddLayoutElement(joinCard, -1f, -1f);
             var jv = joinCard.AddComponent<VerticalLayoutGroup>();
-            jv.padding = new RectOffset(30, 30, 26, 26);
-            jv.spacing = 12f;
+            jv.padding = new RectOffset(36, 36, 32, 32);
+            jv.spacing = 14f;
             jv.childControlWidth = true;
-            jv.childControlHeight = false;
+            jv.childControlHeight = true;
             jv.childForceExpandWidth = true;
+            jv.childForceExpandHeight = false;
 
-            AddText(joinCard.transform, "H2", "Punya kode undangan?", fonts.MontserratBold, 30f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            AddText(joinCard.transform, "L4", "Kode undangan", fonts.PoppinsRegular, 25f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
-            view.InviteCodeInput = CreateOutlinedPillInput(joinCard.transform, sp.PillOutline, MedTeal, fonts.PoppinsRegular, "Masukkan kode...", TMP_InputField.ContentType.Standard);
-            (view.JoinGroupButton, _) = CreatePillButton(joinCard.transform, "BtnGabung", sp.PillSolid, Gold, "Gabung", Color.white, fonts.MontserratBold, 30f, 96f);
+            AddAutoText(joinCard.transform, "H2", "Punya kode undangan?", fonts.MontserratBold, 36f, MedTeal, TextAlignmentOptions.Left);
+            AddAutoText(joinCard.transform, "L4", "Kode undangan", fonts.PoppinsRegular, 30f, MedTeal, TextAlignmentOptions.Left);
+            view.InviteCodeInput = CreateOutlinedPillInput(joinCard.transform, sp.MediumPillOutline, sp.MediumPill, MedTeal, fonts.PoppinsRegular, "Masukkan kode...", TMP_InputField.ContentType.Standard, 106f, 32f);
+            AddSpacer(joinCard.transform, 6f);
+            (view.JoinGroupButton, _) = CreatePillButton(joinCard.transform, "BtnGabung", sp.MediumPill, Gold, "Gabung", Color.white, fonts.MontserratBold, 36f, 110f);
 
-            view.StatusText = AddText(col, "StatusText", "", fonts.PoppinsRegular, 24f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Center, 44f);
+            view.StatusText = AddAutoText(col, "StatusText", "", fonts.PoppinsRegular, 28f, DarkTeal, TextAlignmentOptions.Center);
             return view;
         }
 
@@ -975,75 +1102,79 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "GroupDetailView", MintBg);
             var view = root.AddComponent<GroupDetailView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 48f, 32f, 18f);
+            Transform col = CreateCenteredColumn(root.transform, 48f, 36f, 20f);
 
-            var topRow = CreateHorizontalRow(col, "TopRow", 14f, TextAnchor.MiddleLeft);
-            AddLayoutElement(topRow, -1f, 76f);
+            var topRow = CreateHorizontalRow(col, "TopRow", 16f, TextAnchor.MiddleLeft);
+            AddLayoutElement(topRow, -1f, 90f);
             view.BackButton = CreateCircleBackButton(topRow.transform, sp);
-            view.GroupTitleText = AddText(topRow.transform, "GroupTitle", "[NAMA GRUP]", fonts.MontserratBold, 38f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 56f);
-            AddLayoutElement(view.GroupTitleText.gameObject, -1f, 56f, flexibleWidth: 1f);
-            (view.RoleBadgeBg, view.RoleBadgeText) = CreateBadgePill(topRow.transform, sp.PillSolid, Gold, "Admin", Color.white, fonts.PoppinsSemiBold, 160f, 48f);
+            view.GroupTitleText = AddAutoText(topRow.transform, "GroupTitle", "[NAMA GRUP]", fonts.MontserratBold, 44f, MedTeal, TextAlignmentOptions.Left);
+            AddLayoutElement(view.GroupTitleText.gameObject, -1f, 64f, flexibleWidth: 1f);
+            (view.RoleBadgeBg, view.RoleBadgeText) = CreateBadgePill(topRow.transform, sp.SmallPill, Gold, "Admin", Color.white, fonts.PoppinsSemiBold, 196f, 56f);
 
-            var progCard = CreateCardBox(col, "ProgressCard", sp.Card, Color.white, 28f, 24f);
-            AddLayoutElement(progCard, -1f, 220f);
+            var progCard = CreateCardBox(col, "ProgressCard", sp.Card, Color.white);
+            AddLayoutElement(progCard, -1f, -1f);
             var pv = progCard.AddComponent<VerticalLayoutGroup>();
-            pv.padding = new RectOffset(28, 28, 24, 24);
-            pv.spacing = 14f;
+            pv.padding = new RectOffset(32, 32, 28, 28);
+            pv.spacing = 18f;
             pv.childControlWidth = true;
-            pv.childControlHeight = false;
+            pv.childControlHeight = true;
             pv.childForceExpandWidth = true;
+            pv.childForceExpandHeight = false;
 
-            view.CollectedSummaryText = AddText(progCard.transform, "Summary", "Terkumpul Rp 0 dari Rp 0", fonts.PoppinsRegular, 26f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Left, 40f);
-            var (_, fill) = CreateProgressBar(progCard.transform, sp, DarkTeal, 28f);
+            view.CollectedSummaryText = AddAutoText(progCard.transform, "Summary", "Terkumpul Rp 0 dari Rp 0", fonts.PoppinsRegular, 30f, DarkTeal, TextAlignmentOptions.Left);
+            var (_, barComp, fill) = CreateRoundedProgressBar(progCard.transform, sp, DarkTeal, 34f, 0.45f);
+            view.ProgressBar = barComp;
             view.ProgressFillImage = fill;
-            view.PercentText = AddText(progCard.transform, "Percent", "0% Terkumpul", fonts.PoppinsBold, 26f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Left, 40f);
+            view.PercentText = AddAutoText(progCard.transform, "Percent", "0% Terkumpul", fonts.PoppinsBold, 30f, DarkTeal, TextAlignmentOptions.Left);
 
             var inviteRow = CreateHorizontalRow(col, "InviteRow", 16f, TextAnchor.MiddleLeft);
-            AddLayoutElement(inviteRow, -1f, 92f);
-            var inviteInfo = CreateVerticalGroup(inviteRow.transform, "InviteInfo", 2f);
-            AddLayoutElement(inviteInfo, -1f, 88f, flexibleWidth: 1f);
-            AddText(inviteInfo.transform, "Lbl", "Kode Undangan", fonts.PoppinsRegular, 23f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 32f);
-            view.InviteCodeText = AddText(inviteInfo.transform, "Code", "MB1234", fonts.MontserratBold, 34f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 48f);
-            (view.CopyCodeButton, view.CopyButtonText) = CreateOutlinedPillButton(inviteRow.transform, "BtnCopy", sp.PillOutline, DarkTeal, "SALIN", MedTeal, fonts.PoppinsBold, 26f, 76f, 260f);
+            AddLayoutElement(inviteRow, -1f, 102f);
+            var inviteInfo = CreateVerticalGroup(inviteRow.transform, "InviteInfo", 4f);
+            AddLayoutElement(inviteInfo, -1f, 96f, flexibleWidth: 1f);
+            AddAutoText(inviteInfo.transform, "Lbl", "Kode Undangan", fonts.PoppinsRegular, 28f, MedTeal, TextAlignmentOptions.Left);
+            view.InviteCodeText = AddAutoText(inviteInfo.transform, "Code", "MB1234", fonts.MontserratBold, 42f, MedTeal, TextAlignmentOptions.Left);
+            (view.CopyCodeButton, view.CopyButtonText) = CreateOutlinedPillButton(inviteRow.transform, "BtnCopy", sp.MediumPillOutline, sp.MediumPill, DarkTeal, "SALIN", MedTeal, fonts.PoppinsBold, 30f, 88f, 270f);
 
             Transform scrollContent = CreateScrollView(col, "MembersScroll");
             view.MembersContainer = scrollContent;
             view.MemberCardTemplate = BuildGroupMemberCardTemplate(scrollContent, sp, fonts);
 
-            (view.RecordDepositButton, _) = CreatePillButton(col, "BtnCatatSetoran", sp.PillSolid, Gold, "Catat Setoran Saya", Color.white, fonts.MontserratBold, 30f, 102f);
-            (view.ConfirmDepositsButton, view.ConfirmDepositsButtonText) = CreateOutlinedPillButton(col, "BtnKonfirmasi", sp.PillOutline, DarkTeal, "Konfirmasi Setoran [0]", DarkTeal, fonts.MontserratBold, 30f, 102f);
+            (view.RecordDepositButton, _) = CreatePillButton(col, "BtnCatatSetoran", sp.MediumPill, Gold, "Catat Setoran Saya", Color.white, fonts.MontserratBold, 36f, 114f);
+            (view.ConfirmDepositsButton, view.ConfirmDepositsButtonText) = CreateOutlinedPillButton(col, "BtnKonfirmasi", sp.MediumPillOutline, sp.MediumPill, DarkTeal, "Konfirmasi Setoran [0]", DarkTeal, fonts.MontserratBold, 36f, 114f);
 
             return view;
         }
 
         private static GroupMemberCardView BuildGroupMemberCardTemplate(Transform parent, UiSprites sp, FontSet fonts)
         {
-            var cardGo = CreateCardBox(parent, "GroupMemberCardTemplate", sp.Card, Color.white, 24f, 18f);
-            AddLayoutElement(cardGo, -1f, 160f);
+            var cardGo = CreateCardBox(parent, "GroupMemberCardTemplate", sp.Card, Color.white);
+            AddLayoutElement(cardGo, -1f, -1f);
             var card = cardGo.AddComponent<GroupMemberCardView>();
 
             var h = cardGo.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(24, 24, 18, 18);
-            h.spacing = 20f;
+            h.padding = new RectOffset(28, 28, 22, 22);
+            h.spacing = 22f;
             h.childAlignment = TextAnchor.MiddleLeft;
             h.childControlWidth = true;
-            h.childControlHeight = false;
+            h.childControlHeight = true;
             h.childForceExpandWidth = false;
+            h.childForceExpandHeight = false;
 
             var avatarGo = CreateChild(cardGo.transform, "Avatar");
-            AddLayoutElement(avatarGo, 104f, 104f);
+            AddLayoutElement(avatarGo, 116f, 116f);
             var avImg = avatarGo.AddComponent<Image>();
             avImg.sprite = sp.Circle;
+            avImg.preserveAspect = true;
             avImg.color = LightMintTrack;
-            card.InitialsText = AddText(avatarGo.transform, "Initials", "MB", fonts.MontserratBold, 28f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Center, 104f);
+            card.InitialsText = AddAutoText(avatarGo.transform, "Initials", "MB", fonts.MontserratBold, 34f, DarkTeal, TextAlignmentOptions.Center);
             StretchFull(card.InitialsText.gameObject);
 
             var info = CreateVerticalGroup(cardGo.transform, "Info", 6f);
-            AddLayoutElement(info, -1f, 96f, flexibleWidth: 1f);
-            card.MemberNameText = AddText(info.transform, "Name", "[NAMA ANGGOTA]", fonts.MontserratBold, 28f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 42f);
-            card.TotalText = AddText(info.transform, "Total", "Total Rp 0", fonts.PoppinsRegular, 24f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 36f);
+            AddLayoutElement(info, -1f, -1f, flexibleWidth: 1f);
+            card.MemberNameText = AddAutoText(info.transform, "Name", "[NAMA ANGGOTA]", fonts.MontserratBold, 34f, MedTeal, TextAlignmentOptions.Left);
+            card.TotalText = AddAutoText(info.transform, "Total", "Total Rp 0", fonts.PoppinsRegular, 28f, MedTeal, TextAlignmentOptions.Left);
 
-            (card.StatusBadgeBg, card.StatusBadgeText) = CreateBadgePill(cardGo.transform, sp.PillSolid, Gold, "Dikonfirmasi", Color.white, fonts.PoppinsSemiBold, 220f, 52f);
+            (card.StatusBadgeBg, card.StatusBadgeText) = CreateBadgePill(cardGo.transform, sp.SmallPill, Gold, "Dikonfirmasi", Color.white, fonts.PoppinsSemiBold, 250f, 58f);
             return card;
         }
 
@@ -1053,58 +1184,66 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "GroupDepositView", MintBg);
             var view = root.AddComponent<GroupDepositView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 48f, 36f, 22f);
+            Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 22f);
 
-            var topRow = CreateHorizontalRow(col, "TopRow", 14f, TextAnchor.MiddleLeft);
-            AddLayoutElement(topRow, -1f, 76f);
+            var topRow = CreateHorizontalRow(col, "TopRow", 16f, TextAnchor.MiddleLeft);
+            AddLayoutElement(topRow, -1f, 90f);
             view.BackButton = CreateCircleBackButton(topRow.transform, sp);
-            var hdr = AddText(topRow.transform, "Title", "Catat Setoran", fonts.MontserratBold, 38f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 56f);
-            AddLayoutElement(hdr.gameObject, -1f, 56f, flexibleWidth: 1f);
-            (view.RoleBadgeBg, view.RoleBadgeText) = CreateBadgePill(topRow.transform, sp.PillSolid, Gold, "Anggota", Color.white, fonts.PoppinsSemiBold, 176f, 48f);
+            var hdr = AddAutoText(topRow.transform, "Title", "Catat Setoran", fonts.MontserratBold, 46f, MedTeal, TextAlignmentOptions.Left);
+            AddLayoutElement(hdr.gameObject, -1f, 64f, flexibleWidth: 1f);
+            (view.RoleBadgeBg, view.RoleBadgeText) = CreateBadgePill(topRow.transform, sp.SmallPill, Gold, "Anggota", Color.white, fonts.PoppinsSemiBold, 204f, 56f);
 
-            var groupBox = CreateCardBox(col, "GroupNameBox", sp.Card, Color.white, 28f, 22f);
-            AddLayoutElement(groupBox, -1f, 120f);
+            var groupBox = CreateCardBox(col, "GroupNameBox", sp.Card, Color.white);
+            AddLayoutElement(groupBox, -1f, -1f);
             var gbv = groupBox.AddComponent<VerticalLayoutGroup>();
-            gbv.padding = new RectOffset(28, 28, 22, 22);
+            gbv.padding = new RectOffset(32, 32, 26, 26);
             gbv.childControlWidth = true;
             gbv.childControlHeight = true;
-            view.GroupNameText = AddText(groupBox.transform, "GroupName", "[NAMA GRUP]", fonts.MontserratBold, 38f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 72f);
+            gbv.childForceExpandWidth = true;
+            gbv.childForceExpandHeight = false;
+            view.GroupNameText = AddAutoText(groupBox.transform, "GroupName", "[NAMA GRUP]", fonts.MontserratBold, 44f, MedTeal, TextAlignmentOptions.Left);
 
-            var amountCard = CreateCardBox(col, "AmountCard", sp.Card, Color.white, 30f, 24f);
-            AddLayoutElement(amountCard, -1f, 270f);
+            var amountCard = CreateCardBox(col, "AmountCard", sp.Card, Color.white);
+            AddLayoutElement(amountCard, -1f, -1f);
             var av = amountCard.AddComponent<VerticalLayoutGroup>();
-            av.padding = new RectOffset(30, 30, 24, 24);
-            av.spacing = 14f;
+            av.padding = new RectOffset(36, 36, 30, 30);
+            av.spacing = 18f;
             av.childControlWidth = true;
-            av.childControlHeight = false;
+            av.childControlHeight = true;
             av.childForceExpandWidth = true;
-            AddText(amountCard.transform, "Lbl", "Jumlah", fonts.PoppinsRegular, 26f, FontStyles.Normal, MutedGray, TextAlignmentOptions.Left, 38f);
+            av.childForceExpandHeight = false;
+            AddAutoText(amountCard.transform, "Lbl", "Jumlah", fonts.PoppinsRegular, 32f, MutedGray, TextAlignmentOptions.Left);
             view.AmountInput = CreateBigRupiahInput(amountCard.transform, sp, fonts);
 
-            var dateCard = CreateCardBox(col, "DateRow", sp.PillSolid, Color.white, 30f, 16f);
-            AddLayoutElement(dateCard, -1f, 88f);
+            var dateCard = CreateCardBox(col, "DateRow", sp.MediumPill, Color.white);
+            AddLayoutElement(dateCard, -1f, 96f, flexibleHeight: 0f);
             var dh = dateCard.AddComponent<HorizontalLayoutGroup>();
-            dh.padding = new RectOffset(30, 30, 16, 16);
+            dh.padding = new RectOffset(36, 36, 16, 16);
+            dh.childAlignment = TextAnchor.MiddleLeft;
             dh.childControlWidth = true;
             dh.childControlHeight = true;
             dh.childForceExpandWidth = true;
-            AddText(dateCard.transform, "DateLbl", "Tanggal", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            view.DateValueText = AddText(dateCard.transform, "DateVal", "Hari ini", fonts.PoppinsBold, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 44f);
+            dh.childForceExpandHeight = false;
+            AddAutoText(dateCard.transform, "DateLbl", "Tanggal", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Left);
+            view.DateValueText = AddAutoText(dateCard.transform, "DateVal", "Hari ini", fonts.PoppinsBold, 32f, MedTeal, TextAlignmentOptions.Right);
 
-            AddText(col, "NoteLabel", "Catatan (Opsional)", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 38f);
-            view.NoteInput = CreateOutlinedPillInput(col, sp.RectOutline, MedTeal, fonts.PoppinsRegular, "Contoh : Transfer BCA", TMP_InputField.ContentType.Standard, 136f);
+            AddAutoText(col, "NoteLabel", "Catatan (Opsional)", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Left);
+            view.NoteInput = CreateOutlinedPillInput(col, sp.RectOutline, sp.Card, MedTeal, fonts.PoppinsRegular, "Contoh : Transfer BCA", TMP_InputField.ContentType.Standard, 156f, 32f);
 
-            var banner = CreateCardBox(col, "InfoBanner", sp.Card, WarmCream, 28f, 20f);
-            AddLayoutElement(banner, -1f, 130f);
+            var banner = CreateCardBox(col, "InfoBanner", sp.Card, WarmCream);
+            AddLayoutElement(banner, -1f, -1f);
             var bv = banner.AddComponent<VerticalLayoutGroup>();
-            bv.padding = new RectOffset(28, 28, 20, 20);
+            bv.padding = new RectOffset(32, 32, 24, 24);
             bv.childControlWidth = true;
             bv.childControlHeight = true;
-            view.InfoBannerText = AddText(banner.transform, "BannerText", "Setoran berstatus Menunggu sampai dikonfirmasi admin grup.", fonts.PoppinsRegular, 25f, FontStyles.Normal, Color.black, TextAlignmentOptions.Left, 86f);
+            bv.childForceExpandWidth = true;
+            bv.childForceExpandHeight = false;
+            view.InfoBannerText = AddAutoText(banner.transform, "BannerText", "Setoran berstatus Menunggu sampai dikonfirmasi admin grup.", fonts.PoppinsRegular, 30f, Color.black, TextAlignmentOptions.Left);
 
-            view.ErrorText = AddText(col, "ErrorText", "", fonts.PoppinsRegular, 24f, FontStyles.Normal, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center, 40f);
+            view.ErrorText = AddAutoText(col, "ErrorText", "", fonts.PoppinsRegular, 28f, new Color(0.75f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center);
             AddFlexibleSpacer(col, 16f);
-            (view.SubmitButton, _) = CreatePillButton(col, "SubmitBtn", sp.PillSolid, Gold, "Kirim Catatan Setoran", Color.white, fonts.MontserratBold, 30f, 104f);
+            var btnWrap = CreateCenteredWrapper(col, "SubmitWrap", 118f);
+            (view.SubmitButton, _) = CreatePillButton(btnWrap.transform, "SubmitBtn", sp.MediumPill, Gold, "Kirim Catatan Setoran", Color.white, fonts.MontserratBold, 36f, 118f, 760f);
 
             return view;
         }
@@ -1115,14 +1254,14 @@ namespace Maynabunk.Editor
             GameObject root = CreateScreenRoot(parent, "ConfirmDepositsView", MintBg);
             var view = root.AddComponent<ConfirmDepositsView>();
 
-            Transform col = CreateCenteredColumn(root.transform, 48f, 36f, 20f);
+            Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 22f);
             view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Konfirmasi Setoran", MedTeal);
-            view.GroupNameText = AddText(col, "GroupName", "[Nama Grup]", fonts.PoppinsSemiBold, 32f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            view.StatusText = AddText(col, "StatusText", "", fonts.PoppinsRegular, 24f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Center, 40f);
+            view.GroupNameText = AddAutoText(col, "GroupName", "[Nama Grup]", fonts.PoppinsSemiBold, 36f, MedTeal, TextAlignmentOptions.Left);
+            view.StatusText = AddAutoText(col, "StatusText", "", fonts.PoppinsRegular, 28f, DarkTeal, TextAlignmentOptions.Center);
 
             Transform scrollContent = CreateScrollView(col, "PendingScroll");
             view.PendingContainer = scrollContent;
-            var emptyTxt = AddText(scrollContent, "EmptyPending", "Tidak ada setoran yang menunggu konfirmasi.", fonts.PoppinsRegular, 26f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Center, 120f);
+            var emptyTxt = AddAutoText(scrollContent, "EmptyPending", "Tidak ada setoran yang menunggu konfirmasi.", fonts.PoppinsRegular, 32f, MedTeal, TextAlignmentOptions.Center);
             view.EmptyStateObject = emptyTxt.gameObject;
 
             view.PendingCardTemplate = BuildPendingDepositCardTemplate(scrollContent, sp, fonts);
@@ -1131,27 +1270,28 @@ namespace Maynabunk.Editor
 
         private static PendingDepositCardView BuildPendingDepositCardTemplate(Transform parent, UiSprites sp, FontSet fonts)
         {
-            var cardGo = CreateCardBox(parent, "PendingCardTemplate", sp.Card, Color.white, 28f, 22f);
-            AddLayoutElement(cardGo, -1f, 240f);
+            var cardGo = CreateCardBox(parent, "PendingCardTemplate", sp.Card, Color.white);
+            AddLayoutElement(cardGo, -1f, -1f);
             var card = cardGo.AddComponent<PendingDepositCardView>();
 
             var v = cardGo.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(28, 28, 22, 22);
-            v.spacing = 12f;
+            v.padding = new RectOffset(32, 32, 28, 28);
+            v.spacing = 14f;
             v.childControlWidth = true;
-            v.childControlHeight = false;
+            v.childControlHeight = true;
             v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
 
-            card.MemberNameText = AddText(cardGo.transform, "MemberName", "[Nama Anggota]", fonts.MontserratBold, 32f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Left, 44f);
-            card.NoteText = AddText(cardGo.transform, "Note", "Catatan", fonts.PoppinsRegular, 23f, FontStyles.Normal, MutedGray, TextAlignmentOptions.Left, 32f);
-            card.AmountText = AddText(cardGo.transform, "Amount", "Rp 0", fonts.MontserratBold, 32f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Right, 44f);
+            card.MemberNameText = AddAutoText(cardGo.transform, "MemberName", "[Nama Anggota]", fonts.MontserratBold, 38f, MedTeal, TextAlignmentOptions.Left);
+            card.NoteText = AddAutoText(cardGo.transform, "Note", "Catatan", fonts.PoppinsRegular, 28f, MutedGray, TextAlignmentOptions.Left);
+            card.AmountText = AddAutoText(cardGo.transform, "Amount", "Rp 0", fonts.MontserratBold, 40f, MedTeal, TextAlignmentOptions.Right);
 
             var btnRow = CreateHorizontalRow(cardGo.transform, "BtnRow", 20f, TextAnchor.MiddleCenter);
-            AddLayoutElement(btnRow, -1f, 84f);
+            AddLayoutElement(btnRow, -1f, 96f);
             btnRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
-            (card.RejectButton, _) = CreateOutlinedPillButton(btnRow.transform, "BtnTolak", sp.PillOutline, DarkTeal, "Tolak", MedTeal, fonts.PoppinsBold, 26f, 80f);
-            (card.ConfirmButton, _) = CreatePillButton(btnRow.transform, "BtnKonfirmasi", sp.PillSolid, Gold, "Konfirmasi", Color.white, fonts.PoppinsBold, 26f, 80f);
+            (card.RejectButton, _) = CreateOutlinedPillButton(btnRow.transform, "BtnTolak", sp.MediumPillOutline, sp.MediumPill, DarkTeal, "Tolak", MedTeal, fonts.PoppinsBold, 32f, 94f);
+            (card.ConfirmButton, _) = CreatePillButton(btnRow.transform, "BtnKonfirmasi", sp.MediumPill, Gold, "Konfirmasi", Color.white, fonts.PoppinsBold, 32f, 94f);
 
             return card;
         }
@@ -1163,8 +1303,11 @@ namespace Maynabunk.Editor
             Directory.CreateDirectory(SpriteDir);
 
             string cardPath = SpriteDir + "/CardRounded.png";
-            string pillSolidPath = SpriteDir + "/PillSolid.png";
-            string pillOutlinePath = SpriteDir + "/PillOutline.png";
+            string medPillPath = SpriteDir + "/MediumPill.png";
+            string medOutlinePath = SpriteDir + "/MediumPillOutline.png";
+            string bigPillPath = SpriteDir + "/BigPill.png";
+            string smallPillPath = SpriteDir + "/SmallPill.png";
+            string progressPillPath = SpriteDir + "/ProgressPill.png";
             string rectOutlinePath = SpriteDir + "/RectOutline.png";
             string circlePath = SpriteDir + "/Circle.png";
             string underlinePath = SpriteDir + "/Underline.png";
@@ -1174,11 +1317,14 @@ namespace Maynabunk.Editor
             string userPath = SpriteDir + "/UserIcon.png";
             string lockPath = SpriteDir + "/LockIcon.png";
 
-            SaveRoundedRectPng(cardPath, 96, 96, 26f, 0f, Color.white);
-            SaveRoundedRectPng(pillSolidPath, 96, 96, 46f, 0f, Color.white);
-            SaveRoundedRectPng(pillOutlinePath, 96, 96, 46f, 3.5f, Color.white);
-            SaveRoundedRectPng(rectOutlinePath, 96, 96, 22f, 3f, Color.white);
-            SaveCirclePng(circlePath, 128);
+            SaveRoundedRectPng(cardPath, 128, 128, 34f, 0f, Color.white);
+            SaveRoundedRectPng(medPillPath, 160, 108, 52f, 0f, Color.white);
+            SaveRoundedRectPng(medOutlinePath, 160, 108, 52f, 4.5f, Color.white);
+            SaveRoundedRectPng(bigPillPath, 240, 220, 104f, 0f, Color.white);
+            SaveRoundedRectPng(smallPillPath, 128, 56, 26f, 0f, Color.white);
+            SaveRoundedRectPng(progressPillPath, 128, 34, 16f, 0f, Color.white);
+            SaveRoundedRectPng(rectOutlinePath, 128, 128, 26f, 4f, Color.white);
+            SaveCirclePng(circlePath, 192);
             SaveSolidPng(underlinePath, 8, 8, Color.white);
             SaveDreamIconPng(dreamPath, 192, 144);
             SaveCheckIconPng(checkPath, 128);
@@ -1190,10 +1336,13 @@ namespace Maynabunk.Editor
 
             return new UiSprites
             {
-                Card = ConfigureSpriteImporter(cardPath, new Vector4(28, 28, 28, 28)),
-                PillSolid = ConfigureSpriteImporter(pillSolidPath, new Vector4(47, 47, 47, 47)),
-                PillOutline = ConfigureSpriteImporter(pillOutlinePath, new Vector4(47, 47, 47, 47)),
-                RectOutline = ConfigureSpriteImporter(rectOutlinePath, new Vector4(24, 24, 24, 24)),
+                Card = ConfigureSpriteImporter(cardPath, new Vector4(36, 36, 36, 36)),
+                MediumPill = ConfigureSpriteImporter(medPillPath, new Vector4(54, 52, 54, 52)),
+                MediumPillOutline = ConfigureSpriteImporter(medOutlinePath, new Vector4(54, 52, 54, 52)),
+                BigPill = ConfigureSpriteImporter(bigPillPath, new Vector4(106, 104, 106, 104)),
+                SmallPill = ConfigureSpriteImporter(smallPillPath, new Vector4(28, 26, 28, 26)),
+                ProgressPill = ConfigureSpriteImporter(progressPillPath, new Vector4(17, 16, 17, 16)),
+                RectOutline = ConfigureSpriteImporter(rectOutlinePath, new Vector4(28, 28, 28, 28)),
                 Circle = ConfigureSpriteImporter(circlePath, Vector4.zero),
                 Underline = ConfigureSpriteImporter(underlinePath, Vector4.zero),
                 DreamPlaceholder = ConfigureSpriteImporter(dreamPath, Vector4.zero),
@@ -1329,8 +1478,8 @@ namespace Maynabunk.Editor
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var pixels = new Color[size * size];
-            DrawThickLine(pixels, size, size, new Vector2(39, 16), new Vector2(22, 32), 5.5f, MedTeal);
-            DrawThickLine(pixels, size, size, new Vector2(22, 32), new Vector2(39, 48), 5.5f, MedTeal);
+            DrawThickLine(pixels, size, size, new Vector2(39, 16), new Vector2(22, 32), 6f, MedTeal);
+            DrawThickLine(pixels, size, size, new Vector2(22, 32), new Vector2(39, 48), 6f, MedTeal);
             tex.SetPixels(pixels);
             tex.Apply();
             File.WriteAllBytes(path, tex.EncodeToPNG());
@@ -1439,10 +1588,17 @@ namespace Maynabunk.Editor
             v.spacing = spacing;
             v.childAlignment = TextAnchor.UpperCenter;
             v.childControlWidth = true;
-            v.childControlHeight = false;
+            v.childControlHeight = true;
             v.childForceExpandWidth = true;
             v.childForceExpandHeight = false;
             return colGo.transform;
+        }
+
+        private static GameObject CreateCenteredWrapper(Transform parent, string name, float height)
+        {
+            var row = CreateHorizontalRow(parent, name, 0f, TextAnchor.MiddleCenter);
+            AddLayoutElement(row, -1f, height);
+            return row;
         }
 
         private static GameObject CreateVerticalGroup(Transform parent, string name, float spacing)
@@ -1451,7 +1607,7 @@ namespace Maynabunk.Editor
             var v = go.AddComponent<VerticalLayoutGroup>();
             v.spacing = spacing;
             v.childControlWidth = true;
-            v.childControlHeight = false;
+            v.childControlHeight = true;
             v.childForceExpandWidth = true;
             v.childForceExpandHeight = false;
             return go;
@@ -1470,7 +1626,7 @@ namespace Maynabunk.Editor
             return go;
         }
 
-        private static GameObject CreateCardBox(Transform parent, string name, Sprite bgSprite, Color color, float padX, float padY)
+        private static GameObject CreateCardBox(Transform parent, string name, Sprite bgSprite, Color color)
         {
             var go = CreateChild(parent, name);
             var img = go.AddComponent<Image>();
@@ -1482,25 +1638,26 @@ namespace Maynabunk.Editor
 
         private static Button CreateHeaderBar(Transform parent, UiSprites sp, TMP_FontAsset font, string title, Color titleColor)
         {
-            var row = CreateHorizontalRow(parent, "HeaderBar", 18f, TextAnchor.MiddleLeft);
-            AddLayoutElement(row, -1f, 80f);
+            var row = CreateHorizontalRow(parent, "HeaderBar", 20f, TextAnchor.MiddleLeft);
+            AddLayoutElement(row, -1f, 96f);
             Button back = CreateCircleBackButton(row.transform, sp);
-            TMP_Text txt = AddText(row.transform, "HeaderTitle", title, font, 42f, FontStyles.Normal, titleColor, TextAlignmentOptions.Left, 64f);
-            AddLayoutElement(txt.gameObject, -1f, 64f, flexibleWidth: 1f);
+            TMP_Text txt = AddAutoText(row.transform, "HeaderTitle", title, font, 50f, titleColor, TextAlignmentOptions.Left);
+            AddLayoutElement(txt.gameObject, -1f, 70f, flexibleWidth: 1f);
             return back;
         }
 
         private static Button CreateCircleBackButton(Transform parent, UiSprites sp)
         {
             var btnGo = CreateChild(parent, "BackButton");
-            AddLayoutElement(btnGo, 72f, 72f);
+            AddLayoutElement(btnGo, 86f, 86f);
             var bg = btnGo.AddComponent<Image>();
             bg.sprite = sp.Circle;
+            bg.preserveAspect = true;
             bg.color = Color.white;
             var btn = btnGo.AddComponent<Button>();
 
             var iconGo = CreateChild(btnGo.transform, "Arrow");
-            StretchFull(iconGo, 12f);
+            StretchFull(iconGo, 16f);
             var iconImg = iconGo.AddComponent<Image>();
             iconImg.sprite = sp.BackArrow;
             iconImg.preserveAspect = true;
@@ -1516,30 +1673,39 @@ namespace Maynabunk.Editor
             AddLayoutElement(circle, size, size);
             var img = circle.AddComponent<Image>();
             img.sprite = sp.Circle;
+            img.preserveAspect = true;
             img.color = Gold;
 
-            var txt = AddText(circle.transform, "MB", "MB", font, size * 0.46f, FontStyles.Normal, MedTeal, TextAlignmentOptions.Center, size);
+            var txt = AddAutoText(circle.transform, "MB", "MB", font, size * 0.46f, MedTeal, TextAlignmentOptions.Center);
             StretchFull(txt.gameObject);
         }
 
         private static TMP_InputField CreateIconPillInput(Transform parent, UiSprites sp, TMP_FontAsset font, Sprite icon, string placeholder, bool isPassword)
         {
-            var row = CreateHorizontalRow(parent, "InputRow", 14f, TextAnchor.MiddleLeft);
-            AddLayoutElement(row, -1f, 92f);
+            var row = CreateHorizontalRow(parent, "InputRow", 16f, TextAnchor.MiddleLeft);
+            AddLayoutElement(row, -1f, 108f);
 
             var iconGo = CreateChild(row.transform, "Icon");
-            AddLayoutElement(iconGo, 52f, 52f);
+            AddLayoutElement(iconGo, 56f, 56f);
             var iconImg = iconGo.AddComponent<Image>();
             iconImg.sprite = icon;
             iconImg.preserveAspect = true;
 
-            TMP_InputField field = CreatePillInput(row.transform, sp.PillSolid, Color.white, font, placeholder,
-                isPassword ? TMP_InputField.ContentType.Password : TMP_InputField.ContentType.Standard);
-            AddLayoutElement(field.gameObject, -1f, 92f, flexibleWidth: 1f);
+            TMP_InputField field = CreatePillInput(row.transform, sp.MediumPill, Color.white, font, placeholder,
+                isPassword ? TMP_InputField.ContentType.Password : TMP_InputField.ContentType.Standard, 108f, 32f);
+            AddLayoutElement(field.gameObject, -1f, 108f, flexibleWidth: 1f);
             return field;
         }
 
-        private static TMP_InputField CreatePillInput(Transform parent, Sprite bgSprite, Color bgColor, TMP_FontAsset font, string placeholder, TMP_InputField.ContentType contentType, float height = 92f)
+        private static TMP_InputField CreatePillInput(
+            Transform parent,
+            Sprite bgSprite,
+            Color bgColor,
+            TMP_FontAsset font,
+            string placeholder,
+            TMP_InputField.ContentType contentType,
+            float height = 108f,
+            float fontSize = 32f)
         {
             var box = CreateChild(parent, "Input_" + placeholder);
             AddLayoutElement(box, -1f, height);
@@ -1548,42 +1714,58 @@ namespace Maynabunk.Editor
             bg.type = Image.Type.Sliced;
             bg.color = bgColor;
 
-            return AttachTmpInput(box, font, placeholder, contentType, 26f, InputText);
+            return AttachTmpInput(box, font, placeholder, contentType, fontSize, InputText);
         }
 
-        private static TMP_InputField CreateOutlinedPillInput(Transform parent, Sprite outlineSprite, Color borderColor, TMP_FontAsset font, string placeholder, TMP_InputField.ContentType contentType, float height = 88f)
+        private static TMP_InputField CreateOutlinedPillInput(
+            Transform parent,
+            Sprite outlineSprite,
+            Sprite fillSprite,
+            Color borderColor,
+            TMP_FontAsset font,
+            string placeholder,
+            TMP_InputField.ContentType contentType,
+            float height = 106f,
+            float fontSize = 32f)
         {
             var box = CreateChild(parent, "OutlinedInput");
             AddLayoutElement(box, -1f, height);
 
             var fillImg = box.AddComponent<Image>();
-            fillImg.sprite = outlineSprite;
+            fillImg.sprite = fillSprite;
             fillImg.type = Image.Type.Sliced;
-            fillImg.color = borderColor;
+            fillImg.color = Color.white;
 
-            return AttachTmpInput(box, font, placeholder, contentType, 26f, InputText);
+            var borderGo = CreateChild(box.transform, "Border");
+            StretchFull(borderGo);
+            var borderImg = borderGo.AddComponent<Image>();
+            borderImg.sprite = outlineSprite;
+            borderImg.type = Image.Type.Sliced;
+            borderImg.color = borderColor;
+            borderImg.raycastTarget = false;
+
+            return AttachTmpInput(box, font, placeholder, contentType, fontSize, InputText);
         }
 
         private static TMP_InputField CreateBigRupiahInput(Transform parent, UiSprites sp, FontSet fonts)
         {
-            var wrap = CreateVerticalGroup(parent, "RupiahInputWrap", 10f);
-            AddLayoutElement(wrap, -1f, 128f);
+            var wrap = CreateVerticalGroup(parent, "RupiahInputWrap", 12f);
+            AddLayoutElement(wrap, -1f, 146f);
 
-            var row = CreateHorizontalRow(wrap.transform, "RupiahRow", 16f, TextAnchor.MiddleLeft);
-            AddLayoutElement(row, -1f, 108f);
+            var row = CreateHorizontalRow(wrap.transform, "RupiahRow", 18f, TextAnchor.MiddleLeft);
+            AddLayoutElement(row, -1f, 124f);
 
-            var rp = AddText(row.transform, "RpPrefix", "Rp", fonts.MontserratBold, 70f, FontStyles.Normal, Gold, TextAlignmentOptions.Left, 96f);
-            AddLayoutElement(rp.gameObject, 110f, 96f);
+            var rp = AddInlineText(row.transform, "RpPrefix", "Rp", fonts.MontserratBold, 84f, Gold);
 
             var box = CreateChild(row.transform, "AmountField");
-            AddLayoutElement(box, -1f, 96f, flexibleWidth: 1f);
+            AddLayoutElement(box, -1f, 114f, flexibleWidth: 1f);
             var transparent = box.AddComponent<Image>();
             transparent.color = new Color(1f, 1f, 1f, 0f);
 
-            TMP_InputField field = AttachTmpInput(box, fonts.MontserratBold, "0", TMP_InputField.ContentType.IntegerNumber, 70f, MedTeal);
+            TMP_InputField field = AttachTmpInput(box, fonts.MontserratBold, "0", TMP_InputField.ContentType.IntegerNumber, 84f, MedTeal, 4f);
 
             var line = CreateChild(wrap.transform, "GoldUnderline");
-            AddLayoutElement(line, -1f, 5f);
+            AddLayoutElement(line, -1f, 6f);
             var lineImg = line.AddComponent<Image>();
             lineImg.sprite = sp.Underline;
             lineImg.color = Gold;
@@ -1597,10 +1779,11 @@ namespace Maynabunk.Editor
             string placeholder,
             TMP_InputField.ContentType contentType,
             float fontSize,
-            Color textColor)
+            Color textColor,
+            float padX = 36f)
         {
             var textArea = CreateChild(box.transform, "Text Area");
-            StretchFull(textArea, 28f, 12f);
+            StretchFull(textArea, padX, 14f);
             textArea.AddComponent<RectMask2D>();
 
             var phGo = CreateChild(textArea.transform, "Placeholder");
@@ -1625,6 +1808,7 @@ namespace Maynabunk.Editor
             input.textComponent = txtTmp;
             input.placeholder = phTmp;
             input.contentType = contentType;
+            input.pointSize = fontSize;
             return input;
         }
 
@@ -1637,18 +1821,19 @@ namespace Maynabunk.Editor
             Color textColor,
             TMP_FontAsset font,
             float fontSize,
-            float height)
+            float height,
+            float fixedWidth = -1f)
         {
             var go = CreateChild(parent, name);
-            AddLayoutElement(go, -1f, height);
+            AddLayoutElement(go, fixedWidth, height);
             var img = go.AddComponent<Image>();
             img.sprite = sprite;
             img.type = Image.Type.Sliced;
             img.color = bgColor;
             var btn = go.AddComponent<Button>();
 
-            var txt = AddText(go.transform, "Label", label, font, fontSize, FontStyles.Normal, textColor, TextAlignmentOptions.Center, height);
-            StretchFull(txt.gameObject, 18f, 6f);
+            var txt = AddAutoText(go.transform, "Label", label, font, fontSize, textColor, TextAlignmentOptions.Center);
+            StretchFull(txt.gameObject, 24f, 8f);
             return (btn, txt);
         }
 
@@ -1656,6 +1841,7 @@ namespace Maynabunk.Editor
             Transform parent,
             string name,
             Sprite outlineSprite,
+            Sprite fillSprite,
             Color borderColor,
             string label,
             Color textColor,
@@ -1666,27 +1852,38 @@ namespace Maynabunk.Editor
         {
             var go = CreateChild(parent, name);
             AddLayoutElement(go, fixedWidth, height);
-            var img = go.AddComponent<Image>();
-            img.sprite = outlineSprite;
-            img.type = Image.Type.Sliced;
-            img.color = borderColor;
+            var bg = go.AddComponent<Image>();
+            bg.sprite = fillSprite;
+            bg.type = Image.Type.Sliced;
+            bg.color = Color.white;
             var btn = go.AddComponent<Button>();
 
-            var txt = AddText(go.transform, "Label", label, font, fontSize, FontStyles.Normal, textColor, TextAlignmentOptions.Center, height);
-            StretchFull(txt.gameObject, 18f, 6f);
+            var borderGo = CreateChild(go.transform, "Border");
+            StretchFull(borderGo);
+            var borderImg = borderGo.AddComponent<Image>();
+            borderImg.sprite = outlineSprite;
+            borderImg.type = Image.Type.Sliced;
+            borderImg.color = borderColor;
+            borderImg.raycastTarget = false;
+
+            var txt = AddAutoText(go.transform, "Label", label, font, fontSize, textColor, TextAlignmentOptions.Center);
+            StretchFull(txt.gameObject, 24f, 8f);
             return (btn, txt);
         }
 
-        private static Button CreateTextButton(Transform parent, string label, TMP_FontAsset font, float fontSize, Color color)
+        private static Button CreateAutoWidthTextButton(Transform parent, string label, TMP_FontAsset font, float fontSize, Color color)
         {
             var go = CreateChild(parent, "TextBtn_" + label);
-            AddLayoutElement(go, -1f, 44f);
             var txt = go.AddComponent<TextMeshProUGUI>();
             txt.font = font;
             txt.text = label;
             txt.fontSize = fontSize;
             txt.color = color;
             txt.alignment = TextAlignmentOptions.Center;
+            txt.textWrappingMode = TextWrappingModes.NoWrap;
+            var fitter = go.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             return go.AddComponent<Button>();
         }
 
@@ -1699,8 +1896,8 @@ namespace Maynabunk.Editor
             bg.color = Color.white;
             var btn = go.AddComponent<Button>();
 
-            var txt = AddText(go.transform, "Label", label, font, 23f, FontStyles.Normal, DarkTeal, TextAlignmentOptions.Center, 72f);
-            StretchFull(txt.gameObject, 8f, 4f);
+            var txt = AddAutoText(go.transform, "Label", label, font, 28f, DarkTeal, TextAlignmentOptions.Center);
+            StretchFull(txt.gameObject, 10f, 6f);
             return (btn, bg, txt);
         }
 
@@ -1713,31 +1910,42 @@ namespace Maynabunk.Editor
             bg.type = Image.Type.Sliced;
             bg.color = bgCol;
 
-            var txt = AddText(go.transform, "Text", label, font, 22f, FontStyles.Normal, textCol, TextAlignmentOptions.Center, height);
-            StretchFull(txt.gameObject, 8f, 2f);
+            var txt = AddAutoText(go.transform, "Text", label, font, 26f, textCol, TextAlignmentOptions.Center);
+            StretchFull(txt.gameObject, 10f, 4f);
             return (bg, txt);
         }
 
-        private static (GameObject, Image) CreateProgressBar(Transform parent, UiSprites sp, Color fillColor, float height)
+        private static (GameObject, RoundedProgressBar, Image) CreateRoundedProgressBar(
+            Transform parent,
+            UiSprites sp,
+            Color fillColor,
+            float height,
+            float previewValue)
         {
             var track = CreateChild(parent, "ProgressTrack");
             AddLayoutElement(track, -1f, height);
+
             var trackImg = track.AddComponent<Image>();
-            trackImg.sprite = sp.PillSolid;
+            trackImg.sprite = sp.ProgressPill;
             trackImg.type = Image.Type.Sliced;
             trackImg.color = LightMintTrack;
+
+            var mask = track.AddComponent<Mask>();
+            mask.showMaskGraphic = true;
 
             var fillGo = CreateChild(track.transform, "Fill");
             StretchFull(fillGo);
             var fillImg = fillGo.AddComponent<Image>();
-            fillImg.sprite = sp.PillSolid;
-            fillImg.type = Image.Type.Filled;
-            fillImg.fillMethod = Image.FillMethod.Horizontal;
-            fillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fillImg.fillAmount = 0.4f;
+            fillImg.sprite = sp.ProgressPill;
+            fillImg.type = Image.Type.Sliced;
             fillImg.color = fillColor;
 
-            return (track, fillImg);
+            var bar = track.AddComponent<RoundedProgressBar>();
+            bar.FillRect = fillGo.GetComponent<RectTransform>();
+            bar.FillImage = fillImg;
+            bar.SetProgress(previewValue);
+
+            return (track, bar, fillImg);
         }
 
         private static Transform CreateScrollView(Transform parent, string name)
@@ -1764,10 +1972,10 @@ namespace Maynabunk.Editor
             rt.offsetMax = Vector2.zero;
 
             var v = content.AddComponent<VerticalLayoutGroup>();
-            v.spacing = 20f;
-            v.padding = new RectOffset(0, 0, 8, 24);
+            v.spacing = 24f;
+            v.padding = new RectOffset(0, 0, 8, 28);
             v.childControlWidth = true;
-            v.childControlHeight = false;
+            v.childControlHeight = true;
             v.childForceExpandWidth = true;
             v.childForceExpandHeight = false;
 
@@ -1779,27 +1987,42 @@ namespace Maynabunk.Editor
             return content.transform;
         }
 
-        private static TMP_Text AddText(
+        private static TMP_Text AddAutoText(
             Transform parent,
             string name,
             string text,
             TMP_FontAsset font,
             float size,
-            FontStyles style,
             Color color,
-            TextAlignmentOptions align,
-            float height)
+            TextAlignmentOptions align)
         {
             var go = CreateChild(parent, name);
-            AddLayoutElement(go, -1f, height);
             var tmp = go.AddComponent<TextMeshProUGUI>();
             tmp.font = font;
             tmp.text = text;
             tmp.fontSize = size;
-            tmp.fontStyle = style;
             tmp.color = color;
             tmp.alignment = align;
             tmp.textWrappingMode = TextWrappingModes.Normal;
+            return tmp;
+        }
+
+        private static TMP_Text AddInlineText(
+            Transform parent,
+            string name,
+            string text,
+            TMP_FontAsset font,
+            float size,
+            Color color)
+        {
+            var go = CreateChild(parent, name);
+            var tmp = go.AddComponent<TextMeshProUGUI>();
+            tmp.font = font;
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.color = color;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
             return tmp;
         }
 
@@ -1837,7 +2060,11 @@ namespace Maynabunk.Editor
         {
             var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
             if (width >= 0f) le.preferredWidth = width;
-            if (height >= 0f) le.preferredHeight = height;
+            if (height >= 0f)
+            {
+                le.preferredHeight = height;
+                if (flexibleHeight < 0f) le.flexibleHeight = 0f;
+            }
             if (flexibleWidth >= 0f) le.flexibleWidth = flexibleWidth;
             if (flexibleHeight >= 0f) le.flexibleHeight = flexibleHeight;
         }

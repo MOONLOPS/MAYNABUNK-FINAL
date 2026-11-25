@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Firebase;
 using Firebase.Extensions;
 using UnityEngine;
@@ -21,6 +22,19 @@ namespace Maynabunk.Services
                 return;
             }
 
+#if UNITY_EDITOR || UNITY_STANDALONE
+            string desktopJson = Path.Combine(Application.streamingAssetsPath, "google-services-desktop.json");
+            string rootJson = Path.Combine(Application.dataPath, "google-services.json");
+            if (!File.Exists(desktopJson) && !File.Exists(rootJson))
+            {
+                IsReady = false;
+                HasError = true;
+                LastError = "File google-services.json belum ada di folder Assets/.";
+                OnInitialized?.Invoke(false, LastError);
+                return;
+            }
+#endif
+
             FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
             {
                 if (task.IsFaulted || task.IsCanceled)
@@ -32,8 +46,20 @@ namespace Maynabunk.Services
                 }
 
                 DependencyStatus status = task.Result;
-                if (status == DependencyStatus.Available)
+                if (status != DependencyStatus.Available)
                 {
+                    HasError = true;
+                    LastError = $"Firebase tidak tersedia ({status}). Pastikan google-services.json sudah terpasang.";
+                    OnInitialized?.Invoke(false, LastError);
+                    return;
+                }
+
+                try
+                {
+                    FirebaseApp app = FirebaseApp.DefaultInstance;
+                    if (app == null)
+                        throw new InvalidOperationException("FirebaseApp.DefaultInstance null.");
+
                     IsReady = true;
                     HasError = false;
                     LastError = string.Empty;
@@ -41,10 +67,11 @@ namespace Maynabunk.Services
                     AnalyticsService.LogAppOpen();
                     OnInitialized?.Invoke(true, string.Empty);
                 }
-                else
+                catch (Exception ex)
                 {
+                    IsReady = false;
                     HasError = true;
-                    LastError = $"Firebase tidak tersedia ({status}). Pastikan google-services.json sudah terpasang.";
+                    LastError = "Konfigurasi Firebase belum valid (" + ex.Message + ").";
                     OnInitialized?.Invoke(false, LastError);
                 }
             });

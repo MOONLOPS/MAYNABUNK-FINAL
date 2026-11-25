@@ -19,6 +19,7 @@ namespace Maynabunk.UI
         public GameObject PlaceholderGroup;
         public TMP_Text GoalTitleText;
         public TMP_Text CollectedSummaryText;
+        public RoundedProgressBar ProgressBar;
         public Image ProgressFillImage;
         public TMP_Text PercentText;
         public TMP_Text RemainingText;
@@ -67,7 +68,9 @@ namespace Maynabunk.UI
                 CollectedSummaryText.text =
                     $"Terkumpul {CurrencyFormatter.FormatRupiah(goal.CollectedAmount)} dari {CurrencyFormatter.FormatRupiah(goal.TargetAmount)}";
 
-            if (ProgressFillImage != null)
+            if (ProgressBar != null)
+                ProgressBar.SetProgress(goal.Progress);
+            else if (ProgressFillImage != null)
                 ProgressFillImage.fillAmount = goal.Progress;
 
             if (PercentText != null)

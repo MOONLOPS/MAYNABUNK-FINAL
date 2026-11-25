@@ -52,3 +52,4 @@ namespace Maynabunk.Scenes
         private void HandleBackToList() => _session.LoadScene(MaynabunkScenes.PersonalList);
     }
 }
+

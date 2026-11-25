@@ -18,6 +18,7 @@ namespace Maynabunk.UI
 
         [Header("Progress Card")]
         public TMP_Text CollectedSummaryText;
+        public RoundedProgressBar ProgressBar;
         public Image ProgressFillImage;
         public TMP_Text PercentText;
 
@@ -82,7 +83,9 @@ namespace Maynabunk.UI
                 CollectedSummaryText.text =
                     $"Terkumpul {CurrencyFormatter.FormatRupiah(group.CollectedAmount)} dari {CurrencyFormatter.FormatRupiah(group.TargetAmount)}";
 
-            if (ProgressFillImage != null)
+            if (ProgressBar != null)
+                ProgressBar.SetProgress(group.Progress);
+            else if (ProgressFillImage != null)
                 ProgressFillImage.fillAmount = group.Progress;
 
             if (PercentText != null)

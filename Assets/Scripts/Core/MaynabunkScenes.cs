@@ -16,3 +16,4 @@ namespace Maynabunk.Core
         public const string ConfirmDeposits = "12_ConfirmDepositsScene";
     }
 }
+

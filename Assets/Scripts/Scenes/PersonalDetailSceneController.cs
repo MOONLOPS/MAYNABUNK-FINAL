@@ -80,3 +80,4 @@ namespace Maynabunk.Scenes
         private void HandleRecordDeposit() => _session.LoadScene(MaynabunkScenes.RecordPersonalDeposit);
     }
 }
+

@@ -13,6 +13,7 @@ namespace Maynabunk.UI
         public Image RoleBadgeBg;
         public TMP_Text RoleBadgeText;
         public TMP_Text MetaText;
+        public RoundedProgressBar ProgressBar;
         public Image ProgressFillImage;
         public TMP_Text ProgressSummaryText;
         public TMP_Text PercentText;
@@ -54,7 +55,9 @@ namespace Maynabunk.UI
             if (MetaText != null)
                 MetaText.text = $"{group.MemberCount} anggota  -  tenggat {group.Deadline}";
 
-            if (ProgressFillImage != null)
+            if (ProgressBar != null)
+                ProgressBar.SetProgress(group.Progress);
+            else if (ProgressFillImage != null)
                 ProgressFillImage.fillAmount = group.Progress;
 
             if (ProgressSummaryText != null)
