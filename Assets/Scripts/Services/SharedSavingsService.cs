@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Firebase.Firestore;
+using Firebase.Database;
 using Maynabunk.Models;
 using Maynabunk.Utils;
 
@@ -9,66 +9,196 @@ namespace Maynabunk.Services
 {
     public class SharedSavingsService
     {
-        private FirebaseFirestore Db => FirebaseFirestore.DefaultInstance;
+        private DatabaseReference Root => FirebaseDatabase.DefaultInstance.RootReference;
 
-        public ListenerRegistration ListenMyGroups(
+        public Action ListenMyGroups(
             string uid,
             Action<List<SavingsGroup>> onChanged,
             Action<string> onError)
         {
-            Query query = Db.Collection("groups").WhereArrayContains("memberIds", uid);
-            return query.Listen(snapshot =>
-            {
-                var list = new List<SavingsGroup>();
-                foreach (DocumentSnapshot doc in snapshot.Documents)
-                {
-                    if (doc.Exists)
-                        list.Add(MapGroup(doc));
-                }
+            object syncLock = new object();
+            bool disposed = false;
+            var groupCache = new Dictionary<string, SavingsGroup>();
+            var groupListeners = new Dictionary<string, (DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)>();
 
+            void EmitSortedGroups()
+            {
+                List<SavingsGroup> list;
+                lock (syncLock)
+                {
+                    if (disposed) return;
+                    list = new List<SavingsGroup>(groupCache.Values);
+                }
                 list.Sort((a, b) => b.CreatedAtUtc.CompareTo(a.CreatedAtUtc));
                 onChanged?.Invoke(list);
-            });
+            }
+
+            DatabaseReference userGroupsRef = Root.Child("userGroups").Child(uid);
+            EventHandler<ValueChangedEventArgs> userGroupsHandler = (sender, args) =>
+            {
+                if (args.DatabaseError != null)
+                {
+                    onError?.Invoke(args.DatabaseError.Message);
+                    return;
+                }
+
+                var currentIds = new HashSet<string>();
+                if (args.Snapshot != null && args.Snapshot.Exists)
+                {
+                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    {
+                        if (!string.IsNullOrEmpty(child.Key))
+                            currentIds.Add(child.Key);
+                    }
+                }
+
+                var toUnsubscribe = new List<(DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)>();
+                var toSubscribe = new List<string>();
+
+                lock (syncLock)
+                {
+                    if (disposed) return;
+
+                    var removedIds = new List<string>();
+                    foreach (string existingId in groupListeners.Keys)
+                    {
+                        if (!currentIds.Contains(existingId))
+                            removedIds.Add(existingId);
+                    }
+
+                    foreach (string id in removedIds)
+                    {
+                        toUnsubscribe.Add(groupListeners[id]);
+                        groupListeners.Remove(id);
+                        groupCache.Remove(id);
+                    }
+
+                    foreach (string id in currentIds)
+                    {
+                        if (!groupListeners.ContainsKey(id))
+                            toSubscribe.Add(id);
+                    }
+                }
+
+                foreach (var item in toUnsubscribe)
+                    item.reference.ValueChanged -= item.handler;
+
+                foreach (string groupId in toSubscribe)
+                {
+                    DatabaseReference gRef = Root.Child("groups").Child(groupId);
+                    EventHandler<ValueChangedEventArgs> gHandler = (gSender, gArgs) =>
+                    {
+                        if (gArgs.DatabaseError != null)
+                        {
+                            onError?.Invoke(gArgs.DatabaseError.Message);
+                            return;
+                        }
+
+                        lock (syncLock)
+                        {
+                            if (disposed) return;
+                            if (gArgs.Snapshot != null && gArgs.Snapshot.Exists)
+                                groupCache[groupId] = MapGroup(gArgs.Snapshot);
+                            else
+                                groupCache.Remove(groupId);
+                        }
+
+                        EmitSortedGroups();
+                    };
+
+                    lock (syncLock)
+                    {
+                        if (disposed) return;
+                        groupListeners[groupId] = (gRef, gHandler);
+                    }
+                    gRef.ValueChanged += gHandler;
+                }
+
+                if (currentIds.Count == 0 || toUnsubscribe.Count > 0)
+                    EmitSortedGroups();
+            };
+
+            userGroupsRef.ValueChanged += userGroupsHandler;
+
+            return () =>
+            {
+                List<(DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)> active;
+                lock (syncLock)
+                {
+                    disposed = true;
+                    active = new List<(DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)>(groupListeners.Values);
+                    groupListeners.Clear();
+                    groupCache.Clear();
+                }
+
+                userGroupsRef.ValueChanged -= userGroupsHandler;
+                foreach (var item in active)
+                    item.reference.ValueChanged -= item.handler;
+            };
         }
 
-        public ListenerRegistration ListenMembers(
+        public Action ListenMembers(
             string groupId,
             Action<List<GroupMember>> onChanged,
             Action<string> onError)
         {
-            CollectionReference col = Db.Collection("groups").Document(groupId).Collection("members");
-            return col.Listen(snapshot =>
+            DatabaseReference membersRef = Root.Child("groups").Child(groupId).Child("members");
+            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
             {
-                var list = new List<GroupMember>();
-                foreach (DocumentSnapshot doc in snapshot.Documents)
+                if (args.DatabaseError != null)
                 {
-                    if (doc.Exists)
-                        list.Add(MapMember(doc));
+                    onError?.Invoke(args.DatabaseError.Message);
+                    return;
+                }
+
+                var list = new List<GroupMember>();
+                if (args.Snapshot != null && args.Snapshot.Exists)
+                {
+                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    {
+                        if (child.Exists)
+                            list.Add(MapMember(child));
+                    }
                 }
 
                 list.Sort((a, b) => b.TotalConfirmed.CompareTo(a.TotalConfirmed));
                 onChanged?.Invoke(list);
-            });
+            };
+
+            membersRef.ValueChanged += handler;
+            return () => membersRef.ValueChanged -= handler;
         }
 
-        public ListenerRegistration ListenDeposits(
+        public Action ListenDeposits(
             string groupId,
             Action<List<GroupDeposit>> onChanged,
             Action<string> onError)
         {
-            CollectionReference col = Db.Collection("groups").Document(groupId).Collection("deposits");
-            return col.Listen(snapshot =>
+            DatabaseReference depositsRef = Root.Child("groups").Child(groupId).Child("deposits");
+            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
             {
-                var list = new List<GroupDeposit>();
-                foreach (DocumentSnapshot doc in snapshot.Documents)
+                if (args.DatabaseError != null)
                 {
-                    if (doc.Exists)
-                        list.Add(MapDeposit(doc));
+                    onError?.Invoke(args.DatabaseError.Message);
+                    return;
+                }
+
+                var list = new List<GroupDeposit>();
+                if (args.Snapshot != null && args.Snapshot.Exists)
+                {
+                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    {
+                        if (child.Exists)
+                            list.Add(MapDeposit(child));
+                    }
                 }
 
                 list.Sort((a, b) => b.CreatedAtUtc.CompareTo(a.CreatedAtUtc));
                 onChanged?.Invoke(list);
-            });
+            };
+
+            depositsRef.ValueChanged += handler;
+            return () => depositsRef.ValueChanged -= handler;
         }
 
         public async Task<SavingsGroup> CreateGroupAsync(
@@ -79,14 +209,10 @@ namespace Maynabunk.Services
             string deadline)
         {
             string code = await GenerateUniqueInviteCodeAsync();
-            DocumentReference groupRef = Db.Collection("groups").Document();
-            DocumentReference memberRef = groupRef.Collection("members").Document(uid);
-            DocumentReference inviteRef = Db.Collection("inviteCodes").Document(code);
+            string groupKey = Root.Child("groups").Push().Key;
+            string safeName = string.IsNullOrWhiteSpace(displayName) ? "Admin" : displayName.Trim();
 
-            WriteBatch batch = Db.StartBatch();
-
-            var memberIds = new List<object> { uid };
-            batch.Set(groupRef, new Dictionary<string, object>
+            var groupData = new Dictionary<string, object>
             {
                 { "name", groupName.Trim() },
                 { "inviteCode", code },
@@ -94,36 +220,48 @@ namespace Maynabunk.Services
                 { "targetAmount", targetAmount },
                 { "collectedAmount", 0L },
                 { "deadline", deadline.Trim() },
-                { "memberIds", memberIds },
                 { "memberCount", 1 },
-                { "createdAt", FieldValue.ServerTimestamp },
-                { "updatedAt", FieldValue.ServerTimestamp }
-            });
+                { "createdAt", ServerValue.Timestamp },
+                { "updatedAt", ServerValue.Timestamp },
+                { "memberIds", new Dictionary<string, object> { { uid, true } } },
+                {
+                    "members", new Dictionary<string, object>
+                    {
+                        {
+                            uid, new Dictionary<string, object>
+                            {
+                                { "uid", uid },
+                                { "displayName", safeName },
+                                { "role", "admin" },
+                                { "totalConfirmed", 0L },
+                                { "pendingCount", 0 },
+                                { "joinedAt", ServerValue.Timestamp }
+                            }
+                        }
+                    }
+                }
+            };
 
-            string safeName = string.IsNullOrWhiteSpace(displayName) ? "Admin" : displayName.Trim();
-            batch.Set(memberRef, new Dictionary<string, object>
+            var inviteData = new Dictionary<string, object>
             {
-                { "uid", uid },
-                { "displayName", safeName },
-                { "role", "admin" },
-                { "totalConfirmed", 0L },
-                { "pendingCount", 0 },
-                { "joinedAt", FieldValue.ServerTimestamp }
-            });
-
-            batch.Set(inviteRef, new Dictionary<string, object>
-            {
-                { "groupId", groupRef.Id },
+                { "groupId", groupKey },
                 { "createdBy", uid },
-                { "createdAt", FieldValue.ServerTimestamp }
-            });
+                { "createdAt", ServerValue.Timestamp }
+            };
 
-            await batch.CommitAsync();
+            var updates = new Dictionary<string, object>
+            {
+                { $"groups/{groupKey}", groupData },
+                { $"userGroups/{uid}/{groupKey}", true },
+                { $"inviteCodes/{code}", inviteData }
+            };
+
+            await Root.UpdateChildrenAsync(updates);
             AnalyticsService.LogGroupCreated(targetAmount);
 
             return new SavingsGroup
             {
-                Id = groupRef.Id,
+                Id = groupKey,
                 Name = groupName.Trim(),
                 InviteCode = code,
                 AdminId = uid,
@@ -139,59 +277,57 @@ namespace Maynabunk.Services
         public async Task<SavingsGroup> JoinGroupByCodeAsync(string uid, string displayName, string inviteCode)
         {
             string cleanCode = (inviteCode ?? string.Empty).Trim().ToUpperInvariant();
-            DocumentReference inviteRef = Db.Collection("inviteCodes").Document(cleanCode);
-            DocumentSnapshot inviteSnap = await inviteRef.GetSnapshotAsync();
+            DataSnapshot inviteSnap = await Root.Child("inviteCodes").Child(cleanCode).GetValueAsync();
             if (!inviteSnap.Exists)
                 throw new Exception("Kode undangan tidak ditemukan.");
 
-            string groupId = inviteSnap.GetValue<string>("groupId");
-            DocumentReference groupRef = Db.Collection("groups").Document(groupId);
-            DocumentReference memberRef = groupRef.Collection("members").Document(uid);
-            string safeName = string.IsNullOrWhiteSpace(displayName) ? "Anggota" : displayName.Trim();
+            string groupId = inviteSnap.Child("groupId").Value?.ToString() ?? string.Empty;
+            if (string.IsNullOrEmpty(groupId))
+                throw new Exception("Kode undangan tidak valid.");
 
-            SavingsGroup joinedGroup = null;
-            await Db.RunTransactionAsync(async transaction =>
+            DataSnapshot existingLink = await Root.Child("userGroups").Child(uid).Child(groupId).GetValueAsync();
+            if (existingLink.Exists)
             {
-                DocumentSnapshot groupSnap = await transaction.GetSnapshotAsync(groupRef);
-                if (!groupSnap.Exists)
+                DataSnapshot existingGroupSnap = await Root.Child("groups").Child(groupId).GetValueAsync();
+                if (!existingGroupSnap.Exists)
                     throw new Exception("Grup tabungan tidak ditemukan.");
+                return MapGroup(existingGroupSnap);
+            }
 
-                SavingsGroup group = MapGroup(groupSnap);
-                if (group.MemberIds.Contains(uid))
-                {
-                    joinedGroup = group;
-                    return;
-                }
+            string safeName = string.IsNullOrWhiteSpace(displayName) ? "Anggota" : displayName.Trim();
+            var memberData = new Dictionary<string, object>
+            {
+                { "uid", uid },
+                { "displayName", safeName },
+                { "role", "member" },
+                { "totalConfirmed", 0L },
+                { "pendingCount", 0 },
+                { "joinedAt", ServerValue.Timestamp }
+            };
 
-                var updatedMembers = new List<object>();
-                for (int i = 0; i < group.MemberIds.Count; i++)
-                    updatedMembers.Add(group.MemberIds[i]);
-                updatedMembers.Add(uid);
+            var joinUpdates = new Dictionary<string, object>
+            {
+                { $"groups/{groupId}/memberIds/{uid}", true },
+                { $"groups/{groupId}/members/{uid}", memberData },
+                { $"userGroups/{uid}/{groupId}", true }
+            };
+            await Root.UpdateChildrenAsync(joinUpdates);
 
-                transaction.Update(groupRef, new Dictionary<string, object>
-                {
-                    { "memberIds", updatedMembers },
-                    { "memberCount", group.MemberCount + 1 },
-                    { "updatedAt", FieldValue.ServerTimestamp }
-                });
+            DataSnapshot groupSnap = await Root.Child("groups").Child(groupId).GetValueAsync();
+            if (!groupSnap.Exists)
+                throw new Exception("Grup tabungan tidak ditemukan.");
 
-                transaction.Set(memberRef, new Dictionary<string, object>
-                {
-                    { "uid", uid },
-                    { "displayName", safeName },
-                    { "role", "member" },
-                    { "totalConfirmed", 0L },
-                    { "pendingCount", 0 },
-                    { "joinedAt", FieldValue.ServerTimestamp }
-                });
+            SavingsGroup group = MapGroup(groupSnap);
+            group.MemberCount = Math.Max(1, group.MemberIds.Count);
 
-                group.MemberIds.Add(uid);
-                group.MemberCount += 1;
-                joinedGroup = group;
+            await Root.Child("groups").Child(groupId).UpdateChildrenAsync(new Dictionary<string, object>
+            {
+                { "memberCount", group.MemberCount },
+                { "updatedAt", ServerValue.Timestamp }
             });
 
             AnalyticsService.LogGroupJoined();
-            return joinedGroup;
+            return group;
         }
 
         public async Task SubmitDepositAsync(
@@ -202,114 +338,89 @@ namespace Maynabunk.Services
             string note)
         {
             bool isAdmin = group.IsAdmin(uid);
-            DocumentReference groupRef = Db.Collection("groups").Document(group.Id);
-            DocumentReference memberRef = groupRef.Collection("members").Document(uid);
-            DocumentReference depRef = groupRef.Collection("deposits").Document();
+            DatabaseReference groupRef = Root.Child("groups").Child(group.Id);
+
+            DataSnapshot collectedSnap = await groupRef.Child("collectedAmount").GetValueAsync();
+            DataSnapshot memberSnap = await groupRef.Child("members").Child(uid).GetValueAsync();
+            if (!memberSnap.Exists)
+                throw new Exception("Data grup atau anggota tidak ditemukan.");
+
+            long groupCollected = collectedSnap.Value != null ? Convert.ToInt64(collectedSnap.Value) : 0L;
+            long memberConfirmed = GetLong(memberSnap, "totalConfirmed");
+            int memberPending = (int)GetLong(memberSnap, "pendingCount");
+
+            string depKey = groupRef.Child("deposits").Push().Key;
             string safeName = string.IsNullOrWhiteSpace(displayName) ? "Anggota" : displayName.Trim();
 
-            await Db.RunTransactionAsync(async transaction =>
+            var depData = new Dictionary<string, object>
             {
-                DocumentSnapshot groupSnap = await transaction.GetSnapshotAsync(groupRef);
-                DocumentSnapshot memberSnap = await transaction.GetSnapshotAsync(memberRef);
+                { "memberId", uid },
+                { "memberName", safeName },
+                { "amount", amount },
+                { "note", note ?? string.Empty },
+                { "status", isAdmin ? "confirmed" : "pending" },
+                { "createdAt", ServerValue.Timestamp }
+            };
 
-                if (!groupSnap.Exists || !memberSnap.Exists)
-                    throw new Exception("Data grup atau anggota tidak ditemukan.");
+            var updates = new Dictionary<string, object>();
+            if (isAdmin)
+            {
+                depData["reviewedAt"] = ServerValue.Timestamp;
+                depData["reviewedBy"] = uid;
 
-                long groupCollected = GetLong(groupSnap, "collectedAmount");
-                long memberConfirmed = GetLong(memberSnap, "totalConfirmed");
-                int memberPending = (int)GetLong(memberSnap, "pendingCount");
+                updates["collectedAmount"] = groupCollected + amount;
+                updates["updatedAt"] = ServerValue.Timestamp;
+                updates[$"members/{uid}/totalConfirmed"] = memberConfirmed + amount;
+            }
+            else
+            {
+                updates[$"members/{uid}/pendingCount"] = memberPending + 1;
+            }
 
-                var depData = new Dictionary<string, object>
-                {
-                    { "memberId", uid },
-                    { "memberName", safeName },
-                    { "amount", amount },
-                    { "note", note ?? string.Empty },
-                    { "status", isAdmin ? "confirmed" : "pending" },
-                    { "createdAt", FieldValue.ServerTimestamp }
-                };
+            updates[$"deposits/{depKey}"] = depData;
 
-                if (isAdmin)
-                {
-                    depData["reviewedAt"] = FieldValue.ServerTimestamp;
-                    depData["reviewedBy"] = uid;
-
-                    transaction.Update(groupRef, new Dictionary<string, object>
-                    {
-                        { "collectedAmount", groupCollected + amount },
-                        { "updatedAt", FieldValue.ServerTimestamp }
-                    });
-                    transaction.Update(memberRef, new Dictionary<string, object>
-                    {
-                        { "totalConfirmed", memberConfirmed + amount }
-                    });
-                }
-                else
-                {
-                    transaction.Update(memberRef, new Dictionary<string, object>
-                    {
-                        { "pendingCount", memberPending + 1 }
-                    });
-                }
-
-                transaction.Set(depRef, depData);
-            });
-
+            await groupRef.UpdateChildrenAsync(updates);
             AnalyticsService.LogGroupDepositSubmitted(amount, isAdmin);
         }
 
         public async Task ReviewDepositAsync(string groupId, GroupDeposit deposit, string adminUid, bool approve)
         {
-            DocumentReference groupRef = Db.Collection("groups").Document(groupId);
-            DocumentReference memberRef = groupRef.Collection("members").Document(deposit.MemberId);
-            DocumentReference depRef = groupRef.Collection("deposits").Document(deposit.Id);
+            DatabaseReference groupRef = Root.Child("groups").Child(groupId);
+            DataSnapshot depSnap = await groupRef.Child("deposits").Child(deposit.Id).GetValueAsync();
+            if (!depSnap.Exists)
+                throw new Exception("Catatan setoran tidak ditemukan.");
 
-            await Db.RunTransactionAsync(async transaction =>
+            string currentStatus = GetString(depSnap, "status");
+            if (!string.Equals(currentStatus, "pending", StringComparison.OrdinalIgnoreCase))
+                throw new Exception("Setoran ini sudah diproses.");
+
+            DataSnapshot collectedSnap = await groupRef.Child("collectedAmount").GetValueAsync();
+            DataSnapshot memberSnap = await groupRef.Child("members").Child(deposit.MemberId).GetValueAsync();
+
+            var updates = new Dictionary<string, object>
             {
-                DocumentSnapshot depSnap = await transaction.GetSnapshotAsync(depRef);
-                DocumentSnapshot groupSnap = await transaction.GetSnapshotAsync(groupRef);
-                DocumentSnapshot memberSnap = await transaction.GetSnapshotAsync(memberRef);
+                { $"deposits/{deposit.Id}/status", approve ? "confirmed" : "rejected" },
+                { $"deposits/{deposit.Id}/reviewedAt", ServerValue.Timestamp },
+                { $"deposits/{deposit.Id}/reviewedBy", adminUid }
+            };
 
-                if (!depSnap.Exists)
-                    throw new Exception("Catatan setoran tidak ditemukan.");
+            if (memberSnap.Exists)
+            {
+                int currentPending = (int)GetLong(memberSnap, "pendingCount");
+                long currentConfirmed = GetLong(memberSnap, "totalConfirmed");
+                updates[$"members/{deposit.MemberId}/pendingCount"] = Math.Max(0, currentPending - 1);
+                if (approve)
+                    updates[$"members/{deposit.MemberId}/totalConfirmed"] = currentConfirmed + deposit.Amount;
+            }
 
-                string currentStatus = GetString(depSnap, "status");
-                if (!string.Equals(currentStatus, "pending", StringComparison.OrdinalIgnoreCase))
-                    throw new Exception("Setoran ini sudah diproses.");
+            if (approve)
+            {
+                long groupCollected = collectedSnap.Value != null ? Convert.ToInt64(collectedSnap.Value) : 0L;
+                updates["collectedAmount"] = groupCollected + deposit.Amount;
+                updates["updatedAt"] = ServerValue.Timestamp;
+            }
 
-                transaction.Update(depRef, new Dictionary<string, object>
-                {
-                    { "status", approve ? "confirmed" : "rejected" },
-                    { "reviewedAt", FieldValue.ServerTimestamp },
-                    { "reviewedBy", adminUid }
-                });
-
-                if (memberSnap.Exists)
-                {
-                    int currentPending = (int)GetLong(memberSnap, "pendingCount");
-                    long currentConfirmed = GetLong(memberSnap, "totalConfirmed");
-
-                    var memberUpdate = new Dictionary<string, object>
-                    {
-                        { "pendingCount", Math.Max(0, currentPending - 1) }
-                    };
-                    if (approve)
-                        memberUpdate["totalConfirmed"] = currentConfirmed + deposit.Amount;
-
-                    transaction.Update(memberRef, memberUpdate);
-                }
-
-                if (approve && groupSnap.Exists)
-                {
-                    long groupCollected = GetLong(groupSnap, "collectedAmount");
-                    transaction.Update(groupRef, new Dictionary<string, object>
-                    {
-                        { "collectedAmount", groupCollected + deposit.Amount },
-                        { "updatedAt", FieldValue.ServerTimestamp }
-                    });
-                }
-            });
-
+            await groupRef.UpdateChildrenAsync(updates);
             AnalyticsService.LogGroupDepositReviewed(deposit.Amount, approve);
         }
 
@@ -318,31 +429,29 @@ namespace Maynabunk.Services
             for (int attempt = 0; attempt < 5; attempt++)
             {
                 string candidate = CurrencyFormatter.GenerateInviteCode(6);
-                DocumentSnapshot snap = await Db.Collection("inviteCodes").Document(candidate).GetSnapshotAsync();
+                DataSnapshot snap = await Root.Child("inviteCodes").Child(candidate).GetValueAsync();
                 if (!snap.Exists)
                     return candidate;
             }
             return CurrencyFormatter.GenerateInviteCode(8);
         }
 
-        private static SavingsGroup MapGroup(DocumentSnapshot doc)
+        private static SavingsGroup MapGroup(DataSnapshot doc)
         {
             var memberIds = new List<string>();
-            if (doc.ContainsField("memberIds"))
+            DataSnapshot idsSnap = doc.Child("memberIds");
+            if (idsSnap.Exists)
             {
-                IList<object> rawList = doc.GetValue<IList<object>>("memberIds");
-                if (rawList != null)
+                foreach (DataSnapshot item in idsSnap.Children)
                 {
-                    foreach (object item in rawList)
-                    {
-                        if (item != null) memberIds.Add(item.ToString());
-                    }
+                    if (!string.IsNullOrEmpty(item.Key))
+                        memberIds.Add(item.Key);
                 }
             }
 
             return new SavingsGroup
             {
-                Id = doc.Id,
+                Id = doc.Key,
                 Name = GetString(doc, "name"),
                 InviteCode = GetString(doc, "inviteCode"),
                 AdminId = GetString(doc, "adminId"),
@@ -355,11 +464,11 @@ namespace Maynabunk.Services
             };
         }
 
-        private static GroupMember MapMember(DocumentSnapshot doc)
+        private static GroupMember MapMember(DataSnapshot doc)
         {
             return new GroupMember
             {
-                Uid = GetString(doc, "uid", doc.Id),
+                Uid = GetString(doc, "uid", doc.Key),
                 DisplayName = GetString(doc, "displayName", "Anggota"),
                 Role = GetString(doc, "role", "member"),
                 TotalConfirmed = GetLong(doc, "totalConfirmed"),
@@ -368,11 +477,11 @@ namespace Maynabunk.Services
             };
         }
 
-        private static GroupDeposit MapDeposit(DocumentSnapshot doc)
+        private static GroupDeposit MapDeposit(DataSnapshot doc)
         {
             return new GroupDeposit
             {
-                Id = doc.Id,
+                Id = doc.Key,
                 MemberId = GetString(doc, "memberId"),
                 MemberName = GetString(doc, "memberName", "Anggota"),
                 Amount = GetLong(doc, "amount"),
@@ -382,22 +491,39 @@ namespace Maynabunk.Services
             };
         }
 
-        private static string GetString(DocumentSnapshot doc, string key, string fallback = "")
+        private static string GetString(DataSnapshot doc, string key, string fallback = "")
         {
-            return doc.ContainsField(key) ? (doc.GetValue<string>(key) ?? fallback) : fallback;
+            object val = doc.Child(key).Value;
+            return val != null ? val.ToString() : fallback;
         }
 
-        private static long GetLong(DocumentSnapshot doc, string key)
+        private static long GetLong(DataSnapshot doc, string key)
         {
-            return doc.ContainsField(key) ? doc.GetValue<long>(key) : 0L;
+            object val = doc.Child(key).Value;
+            if (val == null) return 0L;
+            try
+            {
+                return Convert.ToInt64(val);
+            }
+            catch
+            {
+                return 0L;
+            }
         }
 
-        private static DateTime GetDate(DocumentSnapshot doc, string key, DateTime fallback)
+        private static DateTime GetDate(DataSnapshot doc, string key, DateTime fallback)
         {
-            if (!doc.ContainsField(key)) return fallback;
-            object raw = doc.GetValue<object>(key);
-            if (raw is Timestamp ts) return ts.ToDateTime();
-            return fallback;
+            object val = doc.Child(key).Value;
+            if (val == null) return fallback;
+            try
+            {
+                long ms = Convert.ToInt64(val);
+                return ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime : fallback;
+            }
+            catch
+            {
+                return fallback;
+            }
         }
     }
 }

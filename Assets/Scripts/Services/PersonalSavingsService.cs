@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Firebase.Extensions;
-using Firebase.Firestore;
+using Firebase.Database;
 using Maynabunk.Models;
 using Maynabunk.Utils;
 
@@ -10,58 +9,76 @@ namespace Maynabunk.Services
 {
     public class PersonalSavingsService
     {
-        private FirebaseFirestore Db => FirebaseFirestore.DefaultInstance;
+        private DatabaseReference Root => FirebaseDatabase.DefaultInstance.RootReference;
 
-        public ListenerRegistration ListenGoals(
+        public Action ListenGoals(
             string uid,
             Action<List<PersonalGoal>> onChanged,
             Action<string> onError)
         {
-            CollectionReference col = Db.Collection("users").Document(uid).Collection("personalGoals");
-            return col.Listen(snapshot =>
+            DatabaseReference goalsRef = Root.Child("personalGoals").Child(uid);
+            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
             {
-                var list = new List<PersonalGoal>();
-                foreach (DocumentSnapshot doc in snapshot.Documents)
+                if (args.DatabaseError != null)
                 {
-                    if (doc.Exists)
-                        list.Add(MapGoal(doc));
+                    onError?.Invoke(args.DatabaseError.Message);
+                    return;
+                }
+
+                var list = new List<PersonalGoal>();
+                if (args.Snapshot != null && args.Snapshot.Exists)
+                {
+                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    {
+                        if (child.Exists)
+                            list.Add(MapGoal(child));
+                    }
                 }
 
                 list.Sort((a, b) => b.CreatedAtUtc.CompareTo(a.CreatedAtUtc));
                 onChanged?.Invoke(list);
-            });
+            };
+
+            goalsRef.ValueChanged += handler;
+            return () => goalsRef.ValueChanged -= handler;
         }
 
-        public ListenerRegistration ListenDeposits(
+        public Action ListenDeposits(
             string uid,
             string goalId,
             Action<List<PersonalDeposit>> onChanged,
             Action<string> onError)
         {
-            CollectionReference col = Db.Collection("users")
-                .Document(uid)
-                .Collection("personalGoals")
-                .Document(goalId)
-                .Collection("deposits");
-
-            return col.Listen(snapshot =>
+            DatabaseReference depsRef = Root.Child("personalDeposits").Child(uid).Child(goalId);
+            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
             {
-                var list = new List<PersonalDeposit>();
-                foreach (DocumentSnapshot doc in snapshot.Documents)
+                if (args.DatabaseError != null)
                 {
-                    if (doc.Exists)
-                        list.Add(MapDeposit(doc));
+                    onError?.Invoke(args.DatabaseError.Message);
+                    return;
+                }
+
+                var list = new List<PersonalDeposit>();
+                if (args.Snapshot != null && args.Snapshot.Exists)
+                {
+                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    {
+                        if (child.Exists)
+                            list.Add(MapDeposit(child));
+                    }
                 }
 
                 list.Sort((a, b) => b.CreatedAtUtc.CompareTo(a.CreatedAtUtc));
                 onChanged?.Invoke(list);
-            });
+            };
+
+            depsRef.ValueChanged += handler;
+            return () => depsRef.ValueChanged -= handler;
         }
 
         public async Task<PersonalGoal> CreateGoalAsync(string uid, string title, long targetAmount, string imagePath)
         {
-            CollectionReference col = Db.Collection("users").Document(uid).Collection("personalGoals");
-            DocumentReference docRef = col.Document();
+            DatabaseReference goalRef = Root.Child("personalGoals").Child(uid).Push();
 
             var data = new Dictionary<string, object>
             {
@@ -70,16 +87,16 @@ namespace Maynabunk.Services
                 { "collectedAmount", 0L },
                 { "status", "active" },
                 { "imagePath", imagePath ?? string.Empty },
-                { "createdAt", FieldValue.ServerTimestamp },
-                { "updatedAt", FieldValue.ServerTimestamp }
+                { "createdAt", ServerValue.Timestamp },
+                { "updatedAt", ServerValue.Timestamp }
             };
 
-            await docRef.SetAsync(data);
+            await goalRef.SetValueAsync(data);
             AnalyticsService.LogPersonalGoalCreated(title, targetAmount);
 
             return new PersonalGoal
             {
-                Id = docRef.Id,
+                Id = goalRef.Key,
                 Title = title.Trim(),
                 TargetAmount = targetAmount,
                 CollectedAmount = 0L,
@@ -95,68 +112,57 @@ namespace Maynabunk.Services
             string goalId,
             long amount)
         {
-            DocumentReference goalRef = Db.Collection("users")
-                .Document(uid)
-                .Collection("personalGoals")
-                .Document(goalId);
-            DocumentReference depRef = goalRef.Collection("deposits").Document();
+            DatabaseReference goalRef = Root.Child("personalGoals").Child(uid).Child(goalId);
+            DataSnapshot snap = await goalRef.GetValueAsync();
+            if (!snap.Exists)
+                throw new Exception("Target tabungan tidak ditemukan.");
 
-            PersonalGoal updatedGoal = null;
-            bool justAchieved = false;
+            PersonalGoal current = MapGoal(snap);
+            bool wasAchieved = current.IsAchieved;
+            long newCollected = current.CollectedAmount + amount;
+            bool nowAchieved = current.TargetAmount > 0 && newCollected >= current.TargetAmount;
+            bool justAchieved = nowAchieved && !wasAchieved;
+
+            string depKey = Root.Child("personalDeposits").Child(uid).Child(goalId).Push().Key;
             string dateLabel = CurrencyFormatter.FormatDateId(DateTime.UtcNow);
 
-            await Db.RunTransactionAsync(async transaction =>
+            var depData = new Dictionary<string, object>
             {
-                DocumentSnapshot snap = await transaction.GetSnapshotAsync(goalRef);
-                if (!snap.Exists)
-                    throw new Exception("Target tabungan tidak ditemukan.");
+                { "amount", amount },
+                { "dateLabel", dateLabel },
+                { "createdAt", ServerValue.Timestamp }
+            };
 
-                PersonalGoal current = MapGoal(snap);
-                bool wasAchieved = current.IsAchieved;
-                long newCollected = current.CollectedAmount + amount;
-                bool nowAchieved = current.TargetAmount > 0 && newCollected >= current.TargetAmount;
+            var updates = new Dictionary<string, object>
+            {
+                { $"personalDeposits/{uid}/{goalId}/{depKey}", depData },
+                { $"personalGoals/{uid}/{goalId}/collectedAmount", newCollected },
+                { $"personalGoals/{uid}/{goalId}/status", nowAchieved ? "achieved" : "active" },
+                { $"personalGoals/{uid}/{goalId}/updatedAt", ServerValue.Timestamp }
+            };
 
-                var depData = new Dictionary<string, object>
-                {
-                    { "amount", amount },
-                    { "dateLabel", dateLabel },
-                    { "createdAt", FieldValue.ServerTimestamp }
-                };
-                transaction.Set(depRef, depData);
+            if (justAchieved)
+                updates[$"personalGoals/{uid}/{goalId}/achievedAt"] = ServerValue.Timestamp;
 
-                var goalUpdate = new Dictionary<string, object>
-                {
-                    { "collectedAmount", newCollected },
-                    { "status", nowAchieved ? "achieved" : "active" },
-                    { "updatedAt", FieldValue.ServerTimestamp }
-                };
+            await Root.UpdateChildrenAsync(updates);
 
-                if (nowAchieved && !wasAchieved)
-                {
-                    goalUpdate["achievedAt"] = FieldValue.ServerTimestamp;
-                    justAchieved = true;
-                }
-
-                transaction.Update(goalRef, goalUpdate);
-
-                current.CollectedAmount = newCollected;
-                current.Status = nowAchieved ? "achieved" : "active";
-                if (justAchieved) current.AchievedAtUtc = DateTime.UtcNow;
-                updatedGoal = current;
-            });
+            current.CollectedAmount = newCollected;
+            current.Status = nowAchieved ? "achieved" : "active";
+            if (justAchieved)
+                current.AchievedAtUtc = DateTime.UtcNow;
 
             AnalyticsService.LogPersonalDeposit(amount, justAchieved);
-            if (justAchieved && updatedGoal != null)
-                AnalyticsService.LogPersonalGoalAchieved(updatedGoal.Title, updatedGoal.DaysElapsed);
+            if (justAchieved)
+                AnalyticsService.LogPersonalGoalAchieved(current.Title, current.DaysElapsed);
 
-            return (updatedGoal, justAchieved);
+            return (current, justAchieved);
         }
 
-        private static PersonalGoal MapGoal(DocumentSnapshot doc)
+        private static PersonalGoal MapGoal(DataSnapshot doc)
         {
             return new PersonalGoal
             {
-                Id = doc.Id,
+                Id = doc.Key,
                 Title = GetString(doc, "title"),
                 TargetAmount = GetLong(doc, "targetAmount"),
                 CollectedAmount = GetLong(doc, "collectedAmount"),
@@ -167,41 +173,56 @@ namespace Maynabunk.Services
             };
         }
 
-        private static PersonalDeposit MapDeposit(DocumentSnapshot doc)
+        private static PersonalDeposit MapDeposit(DataSnapshot doc)
         {
             return new PersonalDeposit
             {
-                Id = doc.Id,
+                Id = doc.Key,
                 Amount = GetLong(doc, "amount"),
                 DateLabel = GetString(doc, "dateLabel"),
                 CreatedAtUtc = GetDate(doc, "createdAt", DateTime.UtcNow)
             };
         }
 
-        private static string GetString(DocumentSnapshot doc, string key, string fallback = "")
+        private static string GetString(DataSnapshot doc, string key, string fallback = "")
         {
-            return doc.ContainsField(key) ? (doc.GetValue<string>(key) ?? fallback) : fallback;
+            object val = doc.Child(key).Value;
+            return val != null ? val.ToString() : fallback;
         }
 
-        private static long GetLong(DocumentSnapshot doc, string key)
+        private static long GetLong(DataSnapshot doc, string key)
         {
-            return doc.ContainsField(key) ? doc.GetValue<long>(key) : 0L;
+            object val = doc.Child(key).Value;
+            if (val == null) return 0L;
+            try
+            {
+                return Convert.ToInt64(val);
+            }
+            catch
+            {
+                return 0L;
+            }
         }
 
-        private static DateTime GetDate(DocumentSnapshot doc, string key, DateTime fallback)
+        private static DateTime GetDate(DataSnapshot doc, string key, DateTime fallback)
         {
-            if (!doc.ContainsField(key)) return fallback;
-            object raw = doc.GetValue<object>(key);
-            if (raw is Timestamp ts) return ts.ToDateTime();
-            return fallback;
+            DateTime? parsed = GetNullableDate(doc, key);
+            return parsed ?? fallback;
         }
 
-        private static DateTime? GetNullableDate(DocumentSnapshot doc, string key)
+        private static DateTime? GetNullableDate(DataSnapshot doc, string key)
         {
-            if (!doc.ContainsField(key)) return null;
-            object raw = doc.GetValue<object>(key);
-            if (raw is Timestamp ts) return ts.ToDateTime();
-            return null;
+            object val = doc.Child(key).Value;
+            if (val == null) return null;
+            try
+            {
+                long ms = Convert.ToInt64(val);
+                return ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime : (DateTime?)null;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }

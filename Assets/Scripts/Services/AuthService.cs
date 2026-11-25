@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Firebase;
 using Firebase.Auth;
-using Firebase.Firestore;
+using Firebase.Database;
 using Maynabunk.Models;
 using AppUserProfile = Maynabunk.Models.UserProfile;
 
@@ -12,7 +12,7 @@ namespace Maynabunk.Services
     public class AuthService
     {
         private FirebaseAuth Auth => FirebaseAuth.DefaultInstance;
-        private FirebaseFirestore Db => FirebaseFirestore.DefaultInstance;
+        private DatabaseReference Root => FirebaseDatabase.DefaultInstance.RootReference;
 
         public FirebaseUser CurrentUser => Auth != null ? Auth.CurrentUser : null;
 
@@ -83,22 +83,22 @@ namespace Maynabunk.Services
         {
             if (user == null) return null;
 
-            DocumentReference docRef = Db.Collection("users").Document(user.UserId);
-            DocumentSnapshot snap = await docRef.GetSnapshotAsync();
+            DataSnapshot snap = await Root.Child("users").Child(user.UserId).GetValueAsync();
             if (snap.Exists)
             {
-                string name = snap.ContainsField("displayName")
-                    ? snap.GetValue<string>("displayName")
-                    : (user.DisplayName ?? "Penabung");
-                string email = snap.ContainsField("email")
-                    ? snap.GetValue<string>("email")
-                    : (user.Email ?? string.Empty);
+                string name = snap.Child("displayName").Value?.ToString();
+                if (string.IsNullOrWhiteSpace(name))
+                    name = string.IsNullOrWhiteSpace(user.DisplayName) ? "Penabung" : user.DisplayName;
+
+                string email = snap.Child("email").Value?.ToString();
+                if (string.IsNullOrWhiteSpace(email))
+                    email = user.Email ?? string.Empty;
 
                 return new Models.UserProfile
                 {
                     Uid = user.UserId,
                     Email = email,
-                    DisplayName = string.IsNullOrWhiteSpace(name) ? "Penabung" : name,
+                    DisplayName = name,
                     CreatedAtUtc = DateTime.UtcNow
                 };
             }
@@ -114,8 +114,8 @@ namespace Maynabunk.Services
 
         private async Task EnsureUserDocumentAsync(string uid, string email, string displayName)
         {
-            DocumentReference docRef = Db.Collection("users").Document(uid);
-            DocumentSnapshot snap = await docRef.GetSnapshotAsync();
+            DatabaseReference userRef = Root.Child("users").Child(uid);
+            DataSnapshot snap = await userRef.GetValueAsync();
             string safeName = string.IsNullOrWhiteSpace(displayName) ? "Penabung" : displayName.Trim();
 
             if (!snap.Exists)
@@ -124,20 +124,20 @@ namespace Maynabunk.Services
                 {
                     { "email", email ?? string.Empty },
                     { "displayName", safeName },
-                    { "createdAt", FieldValue.ServerTimestamp },
-                    { "updatedAt", FieldValue.ServerTimestamp }
+                    { "createdAt", ServerValue.Timestamp },
+                    { "updatedAt", ServerValue.Timestamp }
                 };
-                await docRef.SetAsync(data);
+                await userRef.SetValueAsync(data);
             }
             else
             {
                 var update = new Dictionary<string, object>
                 {
-                    { "updatedAt", FieldValue.ServerTimestamp }
+                    { "updatedAt", ServerValue.Timestamp }
                 };
                 if (!string.IsNullOrWhiteSpace(displayName))
                     update["displayName"] = safeName;
-                await docRef.UpdateAsync(update);
+                await userRef.UpdateChildrenAsync(update);
             }
         }
 

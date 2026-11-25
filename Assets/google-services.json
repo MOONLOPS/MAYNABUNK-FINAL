@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1022274929859",
+    "project_id": "tabungan-app-85e01",
+    "storage_bucket": "tabungan-app-85e01.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1022274929859:android:5b6caf8ac5f2caea578e76",
+        "android_client_info": {
+          "package_name": "com.maynabunk.tabungan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvR26bHV0g9OuPmgnoGGeMyrZC_Na5EsE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
