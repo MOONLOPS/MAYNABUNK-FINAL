@@ -285,6 +285,21 @@ namespace Maynabunk.Editor
             var guardGo = new GameObject("__VerifyBootstrap");
             try
             {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    Maynabunk.Services.RtdbClient.GetAsync("users/_probe", includeAuth: false).GetAwaiter().GetResult();
+                    Debug.Log($"[MAYNABUNK_VERIFY] RtdbClientLiveCheck OK (200) ElapsedMs={sw.ElapsedMilliseconds}");
+                }
+                catch (Exception rtdbEx)
+                {
+                    string msg = rtdbEx.GetBaseException().Message;
+                    if (sw.ElapsedMilliseconds < 10000 && (msg.Contains("401") || msg.Contains("Permission denied")))
+                        Debug.Log($"[MAYNABUNK_VERIFY] RtdbClientLiveCheck OK ({msg}) ElapsedMs={sw.ElapsedMilliseconds}");
+                    else
+                        throw new Exception($"RtdbClientLiveCheck failed (ElapsedMs={sw.ElapsedMilliseconds}): {msg}");
+                }
+
                 var bootstrap = guardGo.AddComponent<Maynabunk.Services.FirebaseBootstrap>();
                 bool callbackFired = false;
                 bool cbReady = false;

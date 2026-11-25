@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Firebase.Database;
 using Maynabunk.Models;
 using Maynabunk.Utils;
 
@@ -9,38 +8,28 @@ namespace Maynabunk.Services
 {
     public class PersonalSavingsService
     {
-        private DatabaseReference Root => FirebaseDatabase.DefaultInstance.RootReference;
-
         public Action ListenGoals(
             string uid,
             Action<List<PersonalGoal>> onChanged,
             Action<string> onError)
         {
-            DatabaseReference goalsRef = Root.Child("personalGoals").Child(uid);
-            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
+            return RtdbClient.Listen($"personalGoals/{uid}", raw =>
             {
-                if (args.DatabaseError != null)
-                {
-                    onError?.Invoke(args.DatabaseError.Message);
-                    return;
-                }
-
                 var list = new List<PersonalGoal>();
-                if (args.Snapshot != null && args.Snapshot.Exists)
+                Dictionary<string, object> map = RtdbClient.AsDict(raw);
+                if (map != null)
                 {
-                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    foreach (KeyValuePair<string, object> kv in map)
                     {
-                        if (child.Exists)
-                            list.Add(MapGoal(child));
+                        Dictionary<string, object> item = RtdbClient.AsDict(kv.Value);
+                        if (item != null)
+                            list.Add(MapGoal(kv.Key, item));
                     }
                 }
 
                 list.Sort((a, b) => b.CreatedAtUtc.CompareTo(a.CreatedAtUtc));
                 onChanged?.Invoke(list);
-            };
-
-            goalsRef.ValueChanged += handler;
-            return () => goalsRef.ValueChanged -= handler;
+            }, onError);
         }
 
         public Action ListenDeposits(
@@ -49,36 +38,28 @@ namespace Maynabunk.Services
             Action<List<PersonalDeposit>> onChanged,
             Action<string> onError)
         {
-            DatabaseReference depsRef = Root.Child("personalDeposits").Child(uid).Child(goalId);
-            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
+            return RtdbClient.Listen($"personalDeposits/{uid}/{goalId}", raw =>
             {
-                if (args.DatabaseError != null)
-                {
-                    onError?.Invoke(args.DatabaseError.Message);
-                    return;
-                }
-
                 var list = new List<PersonalDeposit>();
-                if (args.Snapshot != null && args.Snapshot.Exists)
+                Dictionary<string, object> map = RtdbClient.AsDict(raw);
+                if (map != null)
                 {
-                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    foreach (KeyValuePair<string, object> kv in map)
                     {
-                        if (child.Exists)
-                            list.Add(MapDeposit(child));
+                        Dictionary<string, object> item = RtdbClient.AsDict(kv.Value);
+                        if (item != null)
+                            list.Add(MapDeposit(kv.Key, item));
                     }
                 }
 
                 list.Sort((a, b) => b.CreatedAtUtc.CompareTo(a.CreatedAtUtc));
                 onChanged?.Invoke(list);
-            };
-
-            depsRef.ValueChanged += handler;
-            return () => depsRef.ValueChanged -= handler;
+            }, onError);
         }
 
         public async Task<PersonalGoal> CreateGoalAsync(string uid, string title, long targetAmount, string imagePath)
         {
-            DatabaseReference goalRef = Root.Child("personalGoals").Child(uid).Push();
+            string goalKey = RtdbClient.GeneratePushKey();
 
             var data = new Dictionary<string, object>
             {
@@ -87,16 +68,16 @@ namespace Maynabunk.Services
                 { "collectedAmount", 0L },
                 { "status", "active" },
                 { "imagePath", imagePath ?? string.Empty },
-                { "createdAt", ServerValue.Timestamp },
-                { "updatedAt", ServerValue.Timestamp }
+                { "createdAt", RtdbClient.ServerTimestamp },
+                { "updatedAt", RtdbClient.ServerTimestamp }
             };
 
-            await goalRef.SetValueAsync(data);
+            await RtdbClient.SetAsync($"personalGoals/{uid}/{goalKey}", data);
             AnalyticsService.LogPersonalGoalCreated(title, targetAmount);
 
             return new PersonalGoal
             {
-                Id = goalRef.Key,
+                Id = goalKey,
                 Title = title.Trim(),
                 TargetAmount = targetAmount,
                 CollectedAmount = 0L,
@@ -112,25 +93,24 @@ namespace Maynabunk.Services
             string goalId,
             long amount)
         {
-            DatabaseReference goalRef = Root.Child("personalGoals").Child(uid).Child(goalId);
-            DataSnapshot snap = await goalRef.GetValueAsync();
-            if (!snap.Exists)
+            Dictionary<string, object> goalDict = RtdbClient.AsDict(await RtdbClient.GetAsync($"personalGoals/{uid}/{goalId}"));
+            if (goalDict == null)
                 throw new Exception("Target tabungan tidak ditemukan.");
 
-            PersonalGoal current = MapGoal(snap);
+            PersonalGoal current = MapGoal(goalId, goalDict);
             bool wasAchieved = current.IsAchieved;
             long newCollected = current.CollectedAmount + amount;
             bool nowAchieved = current.TargetAmount > 0 && newCollected >= current.TargetAmount;
             bool justAchieved = nowAchieved && !wasAchieved;
 
-            string depKey = Root.Child("personalDeposits").Child(uid).Child(goalId).Push().Key;
+            string depKey = RtdbClient.GeneratePushKey();
             string dateLabel = CurrencyFormatter.FormatDateId(DateTime.UtcNow);
 
             var depData = new Dictionary<string, object>
             {
                 { "amount", amount },
                 { "dateLabel", dateLabel },
-                { "createdAt", ServerValue.Timestamp }
+                { "createdAt", RtdbClient.ServerTimestamp }
             };
 
             var updates = new Dictionary<string, object>
@@ -138,13 +118,13 @@ namespace Maynabunk.Services
                 { $"personalDeposits/{uid}/{goalId}/{depKey}", depData },
                 { $"personalGoals/{uid}/{goalId}/collectedAmount", newCollected },
                 { $"personalGoals/{uid}/{goalId}/status", nowAchieved ? "achieved" : "active" },
-                { $"personalGoals/{uid}/{goalId}/updatedAt", ServerValue.Timestamp }
+                { $"personalGoals/{uid}/{goalId}/updatedAt", RtdbClient.ServerTimestamp }
             };
 
             if (justAchieved)
-                updates[$"personalGoals/{uid}/{goalId}/achievedAt"] = ServerValue.Timestamp;
+                updates[$"personalGoals/{uid}/{goalId}/achievedAt"] = RtdbClient.ServerTimestamp;
 
-            await Root.UpdateChildrenAsync(updates);
+            await RtdbClient.UpdateAsync(string.Empty, updates);
 
             current.CollectedAmount = newCollected;
             current.Status = nowAchieved ? "achieved" : "active";
@@ -158,71 +138,30 @@ namespace Maynabunk.Services
             return (current, justAchieved);
         }
 
-        private static PersonalGoal MapGoal(DataSnapshot doc)
+        private static PersonalGoal MapGoal(string id, IDictionary<string, object> doc)
         {
             return new PersonalGoal
             {
-                Id = doc.Key,
-                Title = GetString(doc, "title"),
-                TargetAmount = GetLong(doc, "targetAmount"),
-                CollectedAmount = GetLong(doc, "collectedAmount"),
-                Status = GetString(doc, "status", "active"),
-                ImagePath = GetString(doc, "imagePath"),
-                CreatedAtUtc = GetDate(doc, "createdAt", DateTime.UtcNow),
-                AchievedAtUtc = GetNullableDate(doc, "achievedAt")
+                Id = id,
+                Title = RtdbClient.GetString(doc, "title"),
+                TargetAmount = RtdbClient.GetLong(doc, "targetAmount"),
+                CollectedAmount = RtdbClient.GetLong(doc, "collectedAmount"),
+                Status = RtdbClient.GetString(doc, "status", "active"),
+                ImagePath = RtdbClient.GetString(doc, "imagePath"),
+                CreatedAtUtc = RtdbClient.GetDate(doc, "createdAt", DateTime.UtcNow),
+                AchievedAtUtc = RtdbClient.GetNullableDate(doc, "achievedAt")
             };
         }
 
-        private static PersonalDeposit MapDeposit(DataSnapshot doc)
+        private static PersonalDeposit MapDeposit(string id, IDictionary<string, object> doc)
         {
             return new PersonalDeposit
             {
-                Id = doc.Key,
-                Amount = GetLong(doc, "amount"),
-                DateLabel = GetString(doc, "dateLabel"),
-                CreatedAtUtc = GetDate(doc, "createdAt", DateTime.UtcNow)
+                Id = id,
+                Amount = RtdbClient.GetLong(doc, "amount"),
+                DateLabel = RtdbClient.GetString(doc, "dateLabel"),
+                CreatedAtUtc = RtdbClient.GetDate(doc, "createdAt", DateTime.UtcNow)
             };
-        }
-
-        private static string GetString(DataSnapshot doc, string key, string fallback = "")
-        {
-            object val = doc.Child(key).Value;
-            return val != null ? val.ToString() : fallback;
-        }
-
-        private static long GetLong(DataSnapshot doc, string key)
-        {
-            object val = doc.Child(key).Value;
-            if (val == null) return 0L;
-            try
-            {
-                return Convert.ToInt64(val);
-            }
-            catch
-            {
-                return 0L;
-            }
-        }
-
-        private static DateTime GetDate(DataSnapshot doc, string key, DateTime fallback)
-        {
-            DateTime? parsed = GetNullableDate(doc, key);
-            return parsed ?? fallback;
-        }
-
-        private static DateTime? GetNullableDate(DataSnapshot doc, string key)
-        {
-            object val = doc.Child(key).Value;
-            if (val == null) return null;
-            try
-            {
-                long ms = Convert.ToInt64(val);
-                return ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime : (DateTime?)null;
-            }
-            catch
-            {
-                return null;
-            }
         }
     }
 }

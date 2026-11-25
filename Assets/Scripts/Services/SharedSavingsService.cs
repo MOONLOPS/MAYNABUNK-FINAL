@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Firebase.Database;
 using Maynabunk.Models;
 using Maynabunk.Utils;
 
@@ -9,8 +8,6 @@ namespace Maynabunk.Services
 {
     public class SharedSavingsService
     {
-        private DatabaseReference Root => FirebaseDatabase.DefaultInstance.RootReference;
-
         public Action ListenMyGroups(
             string uid,
             Action<List<SavingsGroup>> onChanged,
@@ -19,7 +16,7 @@ namespace Maynabunk.Services
             object syncLock = new object();
             bool disposed = false;
             var groupCache = new Dictionary<string, SavingsGroup>();
-            var groupListeners = new Dictionary<string, (DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)>();
+            var groupListeners = new Dictionary<string, Action>();
 
             void EmitSortedGroups()
             {
@@ -33,26 +30,20 @@ namespace Maynabunk.Services
                 onChanged?.Invoke(list);
             }
 
-            DatabaseReference userGroupsRef = Root.Child("userGroups").Child(uid);
-            EventHandler<ValueChangedEventArgs> userGroupsHandler = (sender, args) =>
+            Action unsubUserGroups = RtdbClient.Listen($"userGroups/{uid}", raw =>
             {
-                if (args.DatabaseError != null)
-                {
-                    onError?.Invoke(args.DatabaseError.Message);
-                    return;
-                }
-
                 var currentIds = new HashSet<string>();
-                if (args.Snapshot != null && args.Snapshot.Exists)
+                Dictionary<string, object> userGroupMap = RtdbClient.AsDict(raw);
+                if (userGroupMap != null)
                 {
-                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    foreach (string key in userGroupMap.Keys)
                     {
-                        if (!string.IsNullOrEmpty(child.Key))
-                            currentIds.Add(child.Key);
+                        if (!string.IsNullOrEmpty(key))
+                            currentIds.Add(key);
                     }
                 }
 
-                var toUnsubscribe = new List<(DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)>();
+                var toUnsubscribe = new List<Action>();
                 var toSubscribe = new List<string>();
 
                 lock (syncLock)
@@ -80,60 +71,57 @@ namespace Maynabunk.Services
                     }
                 }
 
-                foreach (var item in toUnsubscribe)
-                    item.reference.ValueChanged -= item.handler;
+                foreach (Action unsub in toUnsubscribe)
+                    unsub?.Invoke();
 
                 foreach (string groupId in toSubscribe)
                 {
-                    DatabaseReference gRef = Root.Child("groups").Child(groupId);
-                    EventHandler<ValueChangedEventArgs> gHandler = (gSender, gArgs) =>
+                    Action unsubGroup = RtdbClient.Listen($"groups/{groupId}", gRaw =>
                     {
-                        if (gArgs.DatabaseError != null)
-                        {
-                            onError?.Invoke(gArgs.DatabaseError.Message);
-                            return;
-                        }
-
+                        Dictionary<string, object> gDict = RtdbClient.AsDict(gRaw);
                         lock (syncLock)
                         {
                             if (disposed) return;
-                            if (gArgs.Snapshot != null && gArgs.Snapshot.Exists)
-                                groupCache[groupId] = MapGroup(gArgs.Snapshot);
+                            if (gDict != null)
+                                groupCache[groupId] = MapGroup(groupId, gDict);
                             else
                                 groupCache.Remove(groupId);
                         }
 
                         EmitSortedGroups();
-                    };
+                    }, onError);
 
+                    bool shouldCancelImmediately = false;
                     lock (syncLock)
                     {
-                        if (disposed) return;
-                        groupListeners[groupId] = (gRef, gHandler);
+                        if (disposed)
+                            shouldCancelImmediately = true;
+                        else
+                            groupListeners[groupId] = unsubGroup;
                     }
-                    gRef.ValueChanged += gHandler;
+
+                    if (shouldCancelImmediately)
+                        unsubGroup?.Invoke();
                 }
 
                 if (currentIds.Count == 0 || toUnsubscribe.Count > 0)
                     EmitSortedGroups();
-            };
-
-            userGroupsRef.ValueChanged += userGroupsHandler;
+            }, onError);
 
             return () =>
             {
-                List<(DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)> active;
+                List<Action> active;
                 lock (syncLock)
                 {
                     disposed = true;
-                    active = new List<(DatabaseReference reference, EventHandler<ValueChangedEventArgs> handler)>(groupListeners.Values);
+                    active = new List<Action>(groupListeners.Values);
                     groupListeners.Clear();
                     groupCache.Clear();
                 }
 
-                userGroupsRef.ValueChanged -= userGroupsHandler;
-                foreach (var item in active)
-                    item.reference.ValueChanged -= item.handler;
+                unsubUserGroups?.Invoke();
+                foreach (Action unsub in active)
+                    unsub?.Invoke();
             };
         }
 
@@ -142,31 +130,23 @@ namespace Maynabunk.Services
             Action<List<GroupMember>> onChanged,
             Action<string> onError)
         {
-            DatabaseReference membersRef = Root.Child("groups").Child(groupId).Child("members");
-            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
+            return RtdbClient.Listen($"groups/{groupId}/members", raw =>
             {
-                if (args.DatabaseError != null)
-                {
-                    onError?.Invoke(args.DatabaseError.Message);
-                    return;
-                }
-
                 var list = new List<GroupMember>();
-                if (args.Snapshot != null && args.Snapshot.Exists)
+                Dictionary<string, object> map = RtdbClient.AsDict(raw);
+                if (map != null)
                 {
-                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    foreach (KeyValuePair<string, object> kv in map)
                     {
-                        if (child.Exists)
-                            list.Add(MapMember(child));
+                        Dictionary<string, object> item = RtdbClient.AsDict(kv.Value);
+                        if (item != null)
+                            list.Add(MapMember(kv.Key, item));
                     }
                 }
 
                 list.Sort((a, b) => b.TotalConfirmed.CompareTo(a.TotalConfirmed));
                 onChanged?.Invoke(list);
-            };
-
-            membersRef.ValueChanged += handler;
-            return () => membersRef.ValueChanged -= handler;
+            }, onError);
         }
 
         public Action ListenDeposits(
@@ -174,31 +154,23 @@ namespace Maynabunk.Services
             Action<List<GroupDeposit>> onChanged,
             Action<string> onError)
         {
-            DatabaseReference depositsRef = Root.Child("groups").Child(groupId).Child("deposits");
-            EventHandler<ValueChangedEventArgs> handler = (sender, args) =>
+            return RtdbClient.Listen($"groups/{groupId}/deposits", raw =>
             {
-                if (args.DatabaseError != null)
-                {
-                    onError?.Invoke(args.DatabaseError.Message);
-                    return;
-                }
-
                 var list = new List<GroupDeposit>();
-                if (args.Snapshot != null && args.Snapshot.Exists)
+                Dictionary<string, object> map = RtdbClient.AsDict(raw);
+                if (map != null)
                 {
-                    foreach (DataSnapshot child in args.Snapshot.Children)
+                    foreach (KeyValuePair<string, object> kv in map)
                     {
-                        if (child.Exists)
-                            list.Add(MapDeposit(child));
+                        Dictionary<string, object> item = RtdbClient.AsDict(kv.Value);
+                        if (item != null)
+                            list.Add(MapDeposit(kv.Key, item));
                     }
                 }
 
                 list.Sort((a, b) => b.CreatedAtUtc.CompareTo(a.CreatedAtUtc));
                 onChanged?.Invoke(list);
-            };
-
-            depositsRef.ValueChanged += handler;
-            return () => depositsRef.ValueChanged -= handler;
+            }, onError);
         }
 
         public async Task<SavingsGroup> CreateGroupAsync(
@@ -209,7 +181,7 @@ namespace Maynabunk.Services
             string deadline)
         {
             string code = await GenerateUniqueInviteCodeAsync();
-            string groupKey = Root.Child("groups").Push().Key;
+            string groupKey = RtdbClient.GeneratePushKey();
             string safeName = string.IsNullOrWhiteSpace(displayName) ? "Admin" : displayName.Trim();
 
             var groupData = new Dictionary<string, object>
@@ -221,8 +193,8 @@ namespace Maynabunk.Services
                 { "collectedAmount", 0L },
                 { "deadline", deadline.Trim() },
                 { "memberCount", 1 },
-                { "createdAt", ServerValue.Timestamp },
-                { "updatedAt", ServerValue.Timestamp },
+                { "createdAt", RtdbClient.ServerTimestamp },
+                { "updatedAt", RtdbClient.ServerTimestamp },
                 { "memberIds", new Dictionary<string, object> { { uid, true } } },
                 {
                     "members", new Dictionary<string, object>
@@ -235,7 +207,7 @@ namespace Maynabunk.Services
                                 { "role", "admin" },
                                 { "totalConfirmed", 0L },
                                 { "pendingCount", 0 },
-                                { "joinedAt", ServerValue.Timestamp }
+                                { "joinedAt", RtdbClient.ServerTimestamp }
                             }
                         }
                     }
@@ -246,7 +218,7 @@ namespace Maynabunk.Services
             {
                 { "groupId", groupKey },
                 { "createdBy", uid },
-                { "createdAt", ServerValue.Timestamp }
+                { "createdAt", RtdbClient.ServerTimestamp }
             };
 
             var updates = new Dictionary<string, object>
@@ -256,7 +228,7 @@ namespace Maynabunk.Services
                 { $"inviteCodes/{code}", inviteData }
             };
 
-            await Root.UpdateChildrenAsync(updates);
+            await RtdbClient.UpdateAsync(string.Empty, updates);
             AnalyticsService.LogGroupCreated(targetAmount);
 
             return new SavingsGroup
@@ -277,21 +249,21 @@ namespace Maynabunk.Services
         public async Task<SavingsGroup> JoinGroupByCodeAsync(string uid, string displayName, string inviteCode)
         {
             string cleanCode = (inviteCode ?? string.Empty).Trim().ToUpperInvariant();
-            DataSnapshot inviteSnap = await Root.Child("inviteCodes").Child(cleanCode).GetValueAsync();
-            if (!inviteSnap.Exists)
+            Dictionary<string, object> inviteDict = RtdbClient.AsDict(await RtdbClient.GetAsync($"inviteCodes/{cleanCode}"));
+            if (inviteDict == null)
                 throw new Exception("Kode undangan tidak ditemukan.");
 
-            string groupId = inviteSnap.Child("groupId").Value?.ToString() ?? string.Empty;
+            string groupId = RtdbClient.GetString(inviteDict, "groupId");
             if (string.IsNullOrEmpty(groupId))
                 throw new Exception("Kode undangan tidak valid.");
 
-            DataSnapshot existingLink = await Root.Child("userGroups").Child(uid).Child(groupId).GetValueAsync();
-            if (existingLink.Exists)
+            object existingLink = await RtdbClient.GetAsync($"userGroups/{uid}/{groupId}");
+            if (existingLink != null)
             {
-                DataSnapshot existingGroupSnap = await Root.Child("groups").Child(groupId).GetValueAsync();
-                if (!existingGroupSnap.Exists)
+                Dictionary<string, object> existingGroupDict = RtdbClient.AsDict(await RtdbClient.GetAsync($"groups/{groupId}"));
+                if (existingGroupDict == null)
                     throw new Exception("Grup tabungan tidak ditemukan.");
-                return MapGroup(existingGroupSnap);
+                return MapGroup(groupId, existingGroupDict);
             }
 
             string safeName = string.IsNullOrWhiteSpace(displayName) ? "Anggota" : displayName.Trim();
@@ -302,7 +274,7 @@ namespace Maynabunk.Services
                 { "role", "member" },
                 { "totalConfirmed", 0L },
                 { "pendingCount", 0 },
-                { "joinedAt", ServerValue.Timestamp }
+                { "joinedAt", RtdbClient.ServerTimestamp }
             };
 
             var joinUpdates = new Dictionary<string, object>
@@ -311,19 +283,19 @@ namespace Maynabunk.Services
                 { $"groups/{groupId}/members/{uid}", memberData },
                 { $"userGroups/{uid}/{groupId}", true }
             };
-            await Root.UpdateChildrenAsync(joinUpdates);
+            await RtdbClient.UpdateAsync(string.Empty, joinUpdates);
 
-            DataSnapshot groupSnap = await Root.Child("groups").Child(groupId).GetValueAsync();
-            if (!groupSnap.Exists)
+            Dictionary<string, object> groupDict = RtdbClient.AsDict(await RtdbClient.GetAsync($"groups/{groupId}"));
+            if (groupDict == null)
                 throw new Exception("Grup tabungan tidak ditemukan.");
 
-            SavingsGroup group = MapGroup(groupSnap);
+            SavingsGroup group = MapGroup(groupId, groupDict);
             group.MemberCount = Math.Max(1, group.MemberIds.Count);
 
-            await Root.Child("groups").Child(groupId).UpdateChildrenAsync(new Dictionary<string, object>
+            await RtdbClient.UpdateAsync($"groups/{groupId}", new Dictionary<string, object>
             {
                 { "memberCount", group.MemberCount },
-                { "updatedAt", ServerValue.Timestamp }
+                { "updatedAt", RtdbClient.ServerTimestamp }
             });
 
             AnalyticsService.LogGroupJoined();
@@ -338,18 +310,18 @@ namespace Maynabunk.Services
             string note)
         {
             bool isAdmin = group.IsAdmin(uid);
-            DatabaseReference groupRef = Root.Child("groups").Child(group.Id);
+            string groupPath = $"groups/{group.Id}";
 
-            DataSnapshot collectedSnap = await groupRef.Child("collectedAmount").GetValueAsync();
-            DataSnapshot memberSnap = await groupRef.Child("members").Child(uid).GetValueAsync();
-            if (!memberSnap.Exists)
+            object rawCollected = await RtdbClient.GetAsync($"{groupPath}/collectedAmount");
+            Dictionary<string, object> memberDict = RtdbClient.AsDict(await RtdbClient.GetAsync($"{groupPath}/members/{uid}"));
+            if (memberDict == null)
                 throw new Exception("Data grup atau anggota tidak ditemukan.");
 
-            long groupCollected = collectedSnap.Value != null ? Convert.ToInt64(collectedSnap.Value) : 0L;
-            long memberConfirmed = GetLong(memberSnap, "totalConfirmed");
-            int memberPending = (int)GetLong(memberSnap, "pendingCount");
+            long groupCollected = rawCollected != null ? Convert.ToInt64(rawCollected) : 0L;
+            long memberConfirmed = RtdbClient.GetLong(memberDict, "totalConfirmed");
+            int memberPending = (int)RtdbClient.GetLong(memberDict, "pendingCount");
 
-            string depKey = groupRef.Child("deposits").Push().Key;
+            string depKey = RtdbClient.GeneratePushKey();
             string safeName = string.IsNullOrWhiteSpace(displayName) ? "Anggota" : displayName.Trim();
 
             var depData = new Dictionary<string, object>
@@ -359,17 +331,17 @@ namespace Maynabunk.Services
                 { "amount", amount },
                 { "note", note ?? string.Empty },
                 { "status", isAdmin ? "confirmed" : "pending" },
-                { "createdAt", ServerValue.Timestamp }
+                { "createdAt", RtdbClient.ServerTimestamp }
             };
 
             var updates = new Dictionary<string, object>();
             if (isAdmin)
             {
-                depData["reviewedAt"] = ServerValue.Timestamp;
+                depData["reviewedAt"] = RtdbClient.ServerTimestamp;
                 depData["reviewedBy"] = uid;
 
                 updates["collectedAmount"] = groupCollected + amount;
-                updates["updatedAt"] = ServerValue.Timestamp;
+                updates["updatedAt"] = RtdbClient.ServerTimestamp;
                 updates[$"members/{uid}/totalConfirmed"] = memberConfirmed + amount;
             }
             else
@@ -379,35 +351,35 @@ namespace Maynabunk.Services
 
             updates[$"deposits/{depKey}"] = depData;
 
-            await groupRef.UpdateChildrenAsync(updates);
+            await RtdbClient.UpdateAsync(groupPath, updates);
             AnalyticsService.LogGroupDepositSubmitted(amount, isAdmin);
         }
 
         public async Task ReviewDepositAsync(string groupId, GroupDeposit deposit, string adminUid, bool approve)
         {
-            DatabaseReference groupRef = Root.Child("groups").Child(groupId);
-            DataSnapshot depSnap = await groupRef.Child("deposits").Child(deposit.Id).GetValueAsync();
-            if (!depSnap.Exists)
+            string groupPath = $"groups/{groupId}";
+            Dictionary<string, object> depDict = RtdbClient.AsDict(await RtdbClient.GetAsync($"{groupPath}/deposits/{deposit.Id}"));
+            if (depDict == null)
                 throw new Exception("Catatan setoran tidak ditemukan.");
 
-            string currentStatus = GetString(depSnap, "status");
+            string currentStatus = RtdbClient.GetString(depDict, "status");
             if (!string.Equals(currentStatus, "pending", StringComparison.OrdinalIgnoreCase))
                 throw new Exception("Setoran ini sudah diproses.");
 
-            DataSnapshot collectedSnap = await groupRef.Child("collectedAmount").GetValueAsync();
-            DataSnapshot memberSnap = await groupRef.Child("members").Child(deposit.MemberId).GetValueAsync();
+            object rawCollected = await RtdbClient.GetAsync($"{groupPath}/collectedAmount");
+            Dictionary<string, object> memberDict = RtdbClient.AsDict(await RtdbClient.GetAsync($"{groupPath}/members/{deposit.MemberId}"));
 
             var updates = new Dictionary<string, object>
             {
                 { $"deposits/{deposit.Id}/status", approve ? "confirmed" : "rejected" },
-                { $"deposits/{deposit.Id}/reviewedAt", ServerValue.Timestamp },
+                { $"deposits/{deposit.Id}/reviewedAt", RtdbClient.ServerTimestamp },
                 { $"deposits/{deposit.Id}/reviewedBy", adminUid }
             };
 
-            if (memberSnap.Exists)
+            if (memberDict != null)
             {
-                int currentPending = (int)GetLong(memberSnap, "pendingCount");
-                long currentConfirmed = GetLong(memberSnap, "totalConfirmed");
+                int currentPending = (int)RtdbClient.GetLong(memberDict, "pendingCount");
+                long currentConfirmed = RtdbClient.GetLong(memberDict, "totalConfirmed");
                 updates[$"members/{deposit.MemberId}/pendingCount"] = Math.Max(0, currentPending - 1);
                 if (approve)
                     updates[$"members/{deposit.MemberId}/totalConfirmed"] = currentConfirmed + deposit.Amount;
@@ -415,12 +387,12 @@ namespace Maynabunk.Services
 
             if (approve)
             {
-                long groupCollected = collectedSnap.Value != null ? Convert.ToInt64(collectedSnap.Value) : 0L;
+                long groupCollected = rawCollected != null ? Convert.ToInt64(rawCollected) : 0L;
                 updates["collectedAmount"] = groupCollected + deposit.Amount;
-                updates["updatedAt"] = ServerValue.Timestamp;
+                updates["updatedAt"] = RtdbClient.ServerTimestamp;
             }
 
-            await groupRef.UpdateChildrenAsync(updates);
+            await RtdbClient.UpdateAsync(groupPath, updates);
             AnalyticsService.LogGroupDepositReviewed(deposit.Amount, approve);
         }
 
@@ -429,101 +401,69 @@ namespace Maynabunk.Services
             for (int attempt = 0; attempt < 5; attempt++)
             {
                 string candidate = CurrencyFormatter.GenerateInviteCode(6);
-                DataSnapshot snap = await Root.Child("inviteCodes").Child(candidate).GetValueAsync();
-                if (!snap.Exists)
+                object existing = await RtdbClient.GetAsync($"inviteCodes/{candidate}");
+                if (existing == null)
                     return candidate;
             }
             return CurrencyFormatter.GenerateInviteCode(8);
         }
 
-        private static SavingsGroup MapGroup(DataSnapshot doc)
+        private static SavingsGroup MapGroup(string id, IDictionary<string, object> doc)
         {
             var memberIds = new List<string>();
-            DataSnapshot idsSnap = doc.Child("memberIds");
-            if (idsSnap.Exists)
+            if (doc.TryGetValue("memberIds", out object rawIds))
             {
-                foreach (DataSnapshot item in idsSnap.Children)
+                Dictionary<string, object> idsDict = RtdbClient.AsDict(rawIds);
+                if (idsDict != null)
                 {
-                    if (!string.IsNullOrEmpty(item.Key))
-                        memberIds.Add(item.Key);
+                    foreach (string key in idsDict.Keys)
+                    {
+                        if (!string.IsNullOrEmpty(key))
+                            memberIds.Add(key);
+                    }
                 }
             }
 
             return new SavingsGroup
             {
-                Id = doc.Key,
-                Name = GetString(doc, "name"),
-                InviteCode = GetString(doc, "inviteCode"),
-                AdminId = GetString(doc, "adminId"),
-                TargetAmount = GetLong(doc, "targetAmount"),
-                CollectedAmount = GetLong(doc, "collectedAmount"),
-                Deadline = GetString(doc, "deadline"),
+                Id = id,
+                Name = RtdbClient.GetString(doc, "name"),
+                InviteCode = RtdbClient.GetString(doc, "inviteCode"),
+                AdminId = RtdbClient.GetString(doc, "adminId"),
+                TargetAmount = RtdbClient.GetLong(doc, "targetAmount"),
+                CollectedAmount = RtdbClient.GetLong(doc, "collectedAmount"),
+                Deadline = RtdbClient.GetString(doc, "deadline"),
                 MemberIds = memberIds,
-                MemberCount = Math.Max(memberIds.Count, (int)GetLong(doc, "memberCount")),
-                CreatedAtUtc = GetDate(doc, "createdAt", DateTime.UtcNow)
+                MemberCount = Math.Max(memberIds.Count, (int)RtdbClient.GetLong(doc, "memberCount")),
+                CreatedAtUtc = RtdbClient.GetDate(doc, "createdAt", DateTime.UtcNow)
             };
         }
 
-        private static GroupMember MapMember(DataSnapshot doc)
+        private static GroupMember MapMember(string id, IDictionary<string, object> doc)
         {
             return new GroupMember
             {
-                Uid = GetString(doc, "uid", doc.Key),
-                DisplayName = GetString(doc, "displayName", "Anggota"),
-                Role = GetString(doc, "role", "member"),
-                TotalConfirmed = GetLong(doc, "totalConfirmed"),
-                PendingCount = (int)GetLong(doc, "pendingCount"),
-                JoinedAtUtc = GetDate(doc, "joinedAt", DateTime.UtcNow)
+                Uid = RtdbClient.GetString(doc, "uid", id),
+                DisplayName = RtdbClient.GetString(doc, "displayName", "Anggota"),
+                Role = RtdbClient.GetString(doc, "role", "member"),
+                TotalConfirmed = RtdbClient.GetLong(doc, "totalConfirmed"),
+                PendingCount = (int)RtdbClient.GetLong(doc, "pendingCount"),
+                JoinedAtUtc = RtdbClient.GetDate(doc, "joinedAt", DateTime.UtcNow)
             };
         }
 
-        private static GroupDeposit MapDeposit(DataSnapshot doc)
+        private static GroupDeposit MapDeposit(string id, IDictionary<string, object> doc)
         {
             return new GroupDeposit
             {
-                Id = doc.Key,
-                MemberId = GetString(doc, "memberId"),
-                MemberName = GetString(doc, "memberName", "Anggota"),
-                Amount = GetLong(doc, "amount"),
-                Note = GetString(doc, "note"),
-                Status = GetString(doc, "status", "pending"),
-                CreatedAtUtc = GetDate(doc, "createdAt", DateTime.UtcNow)
+                Id = id,
+                MemberId = RtdbClient.GetString(doc, "memberId"),
+                MemberName = RtdbClient.GetString(doc, "memberName", "Anggota"),
+                Amount = RtdbClient.GetLong(doc, "amount"),
+                Note = RtdbClient.GetString(doc, "note"),
+                Status = RtdbClient.GetString(doc, "status", "pending"),
+                CreatedAtUtc = RtdbClient.GetDate(doc, "createdAt", DateTime.UtcNow)
             };
-        }
-
-        private static string GetString(DataSnapshot doc, string key, string fallback = "")
-        {
-            object val = doc.Child(key).Value;
-            return val != null ? val.ToString() : fallback;
-        }
-
-        private static long GetLong(DataSnapshot doc, string key)
-        {
-            object val = doc.Child(key).Value;
-            if (val == null) return 0L;
-            try
-            {
-                return Convert.ToInt64(val);
-            }
-            catch
-            {
-                return 0L;
-            }
-        }
-
-        private static DateTime GetDate(DataSnapshot doc, string key, DateTime fallback)
-        {
-            object val = doc.Child(key).Value;
-            if (val == null) return fallback;
-            try
-            {
-                long ms = Convert.ToInt64(val);
-                return ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime : fallback;
-            }
-            catch
-            {
-                return fallback;
-            }
         }
     }
 }

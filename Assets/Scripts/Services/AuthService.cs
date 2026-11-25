@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Firebase;
 using Firebase.Auth;
-using Firebase.Database;
 using Maynabunk.Models;
+using UnityEngine;
 using AppUserProfile = Maynabunk.Models.UserProfile;
 
 namespace Maynabunk.Services
@@ -12,7 +12,6 @@ namespace Maynabunk.Services
     public class AuthService
     {
         private FirebaseAuth Auth => FirebaseAuth.DefaultInstance;
-        private DatabaseReference Root => FirebaseDatabase.DefaultInstance.RootReference;
 
         public FirebaseUser CurrentUser => Auth != null ? Auth.CurrentUser : null;
 
@@ -22,12 +21,13 @@ namespace Maynabunk.Services
             {
                 AuthResult result = await Auth.SignInWithEmailAndPasswordAsync(email, password);
                 FirebaseUser user = result.User;
-                await EnsureUserDocumentAsync(user.UserId, user.Email ?? email, user.DisplayName);
+                AppUserProfile profile = await EnsureUserDocumentAsync(user.UserId, user.Email ?? email, user.DisplayName);
                 AnalyticsService.LogLogin();
-                return await FetchUserProfileAsync(user);
+                return profile;
             }
             catch (Exception ex)
             {
+                Debug.LogError("[Maynabunk] AuthService.SignInAsync: " + ex);
                 throw new Exception(MapAuthError(ex, "Gagal masuk. Periksa kembali email dan kata sandi."));
             }
         }
@@ -39,24 +39,18 @@ namespace Maynabunk.Services
                 AuthResult result = await Auth.CreateUserWithEmailAndPasswordAsync(email, password);
                 FirebaseUser user = result.User;
 
-                var profileUpdate = new UserProfileRequestCompat { DisplayName = displayName };
                 await user.UpdateUserProfileAsync(new Firebase.Auth.UserProfile
                 {
-                    DisplayName = profileUpdate.DisplayName
+                    DisplayName = displayName
                 });
 
-                await EnsureUserDocumentAsync(user.UserId, email, displayName);
+                AppUserProfile profile = await EnsureUserDocumentAsync(user.UserId, email, displayName);
                 AnalyticsService.LogSignUp();
-                return new AppUserProfile
-                {
-                    Uid = user.UserId,
-                    Email = email,
-                    DisplayName = displayName,
-                    CreatedAtUtc = DateTime.UtcNow
-                };
+                return profile;
             }
             catch (Exception ex)
             {
+                Debug.LogError("[Maynabunk] AuthService.RegisterAsync: " + ex);
                 throw new Exception(MapAuthError(ex, "Gagal mendaftar. Coba lagi."));
             }
         }
@@ -69,6 +63,7 @@ namespace Maynabunk.Services
             }
             catch (Exception ex)
             {
+                Debug.LogError("[Maynabunk] AuthService.SendPasswordResetAsync: " + ex);
                 throw new Exception(MapAuthError(ex, "Gagal mengirim email reset kata sandi."));
             }
         }
@@ -79,31 +74,31 @@ namespace Maynabunk.Services
             Auth?.SignOut();
         }
 
-        public async Task<Models.UserProfile> FetchUserProfileAsync(FirebaseUser user)
+        public async Task<AppUserProfile> FetchUserProfileAsync(FirebaseUser user)
         {
             if (user == null) return null;
 
-            DataSnapshot snap = await Root.Child("users").Child(user.UserId).GetValueAsync();
-            if (snap.Exists)
+            Dictionary<string, object> dict = RtdbClient.AsDict(await RtdbClient.GetAsync($"users/{user.UserId}"));
+            if (dict != null)
             {
-                string name = snap.Child("displayName").Value?.ToString();
+                string name = RtdbClient.GetString(dict, "displayName");
                 if (string.IsNullOrWhiteSpace(name))
                     name = string.IsNullOrWhiteSpace(user.DisplayName) ? "Penabung" : user.DisplayName;
 
-                string email = snap.Child("email").Value?.ToString();
+                string email = RtdbClient.GetString(dict, "email");
                 if (string.IsNullOrWhiteSpace(email))
                     email = user.Email ?? string.Empty;
 
-                return new Models.UserProfile
+                return new AppUserProfile
                 {
                     Uid = user.UserId,
                     Email = email,
                     DisplayName = name,
-                    CreatedAtUtc = DateTime.UtcNow
+                    CreatedAtUtc = RtdbClient.GetDate(dict, "createdAt", DateTime.UtcNow)
                 };
             }
 
-            return new Models.UserProfile
+            return new AppUserProfile
             {
                 Uid = user.UserId,
                 Email = user.Email ?? string.Empty,
@@ -112,33 +107,53 @@ namespace Maynabunk.Services
             };
         }
 
-        private async Task EnsureUserDocumentAsync(string uid, string email, string displayName)
+        private async Task<AppUserProfile> EnsureUserDocumentAsync(string uid, string email, string displayName)
         {
-            DatabaseReference userRef = Root.Child("users").Child(uid);
-            DataSnapshot snap = await userRef.GetValueAsync();
+            string userPath = $"users/{uid}";
+            Dictionary<string, object> existing = RtdbClient.AsDict(await RtdbClient.GetAsync(userPath));
             string safeName = string.IsNullOrWhiteSpace(displayName) ? "Penabung" : displayName.Trim();
 
-            if (!snap.Exists)
+            if (existing == null)
             {
                 var data = new Dictionary<string, object>
                 {
                     { "email", email ?? string.Empty },
                     { "displayName", safeName },
-                    { "createdAt", ServerValue.Timestamp },
-                    { "updatedAt", ServerValue.Timestamp }
+                    { "createdAt", RtdbClient.ServerTimestamp },
+                    { "updatedAt", RtdbClient.ServerTimestamp }
                 };
-                await userRef.SetValueAsync(data);
-            }
-            else
-            {
-                var update = new Dictionary<string, object>
+                await RtdbClient.SetAsync(userPath, data);
+
+                return new AppUserProfile
                 {
-                    { "updatedAt", ServerValue.Timestamp }
+                    Uid = uid,
+                    Email = email ?? string.Empty,
+                    DisplayName = safeName,
+                    CreatedAtUtc = DateTime.UtcNow
                 };
-                if (!string.IsNullOrWhiteSpace(displayName))
-                    update["displayName"] = safeName;
-                await userRef.UpdateChildrenAsync(update);
             }
+
+            var update = new Dictionary<string, object>
+            {
+                { "updatedAt", RtdbClient.ServerTimestamp }
+            };
+            if (!string.IsNullOrWhiteSpace(displayName))
+                update["displayName"] = safeName;
+
+            await RtdbClient.UpdateAsync(userPath, update);
+
+            string resolvedName = !string.IsNullOrWhiteSpace(displayName)
+                ? safeName
+                : RtdbClient.GetString(existing, "displayName", "Penabung");
+            string resolvedEmail = RtdbClient.GetString(existing, "email", email ?? string.Empty);
+
+            return new AppUserProfile
+            {
+                Uid = uid,
+                Email = resolvedEmail,
+                DisplayName = string.IsNullOrWhiteSpace(resolvedName) ? "Penabung" : resolvedName,
+                CreatedAtUtc = RtdbClient.GetDate(existing, "createdAt", DateTime.UtcNow)
+            };
         }
 
         private static string MapAuthError(Exception ex, string fallback)
@@ -170,12 +185,10 @@ namespace Maynabunk.Services
                 }
             }
 
-            return string.IsNullOrWhiteSpace(inner.Message) ? fallback : fallback;
-        }
+            if (inner is TaskCanceledException || inner is TimeoutException)
+                return "Koneksi ke server habis waktu. Periksa internet Anda dan coba lagi.";
 
-        private struct UserProfileRequestCompat
-        {
-            public string DisplayName;
+            return string.IsNullOrWhiteSpace(inner.Message) ? fallback : inner.Message;
         }
     }
 }

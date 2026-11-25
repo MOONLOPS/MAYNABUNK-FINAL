@@ -114,8 +114,15 @@ namespace Maynabunk.Core
                 if (Bootstrap != null)
                     Bootstrap.OnInitialized -= HandleFirebaseReady;
                 DisposeAllListeners();
+                RtdbClient.ShutdownAllListeners();
                 Instance = null;
             }
+        }
+
+        private void OnApplicationQuit()
+        {
+            DisposeAllListeners();
+            RtdbClient.ShutdownAllListeners();
         }
 
         private void RunOnMainThread(Action action)
