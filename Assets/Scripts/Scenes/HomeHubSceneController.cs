@@ -8,6 +8,8 @@ namespace Maynabunk.Scenes
     {
         public HomeHubView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
+        public SlideMenuPanel SlideMenu;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -21,9 +23,20 @@ namespace Maynabunk.Scenes
         {
             if (View != null)
             {
+                View.OnMenuClicked += HandleOpenMenu;
                 View.OnPersonalSavingsClicked += OpenPersonalList;
                 View.OnSharedSavingsClicked += OpenSharedGroups;
                 View.OnLogoutClicked += ConfirmLogout;
+            }
+
+            if (SlideMenu != null)
+            {
+                SlideMenu.OnNavigateHome += HandleMenuHome;
+                SlideMenu.OnNavigatePersonal += OpenPersonalList;
+                SlideMenu.OnNavigateShared += OpenSharedGroups;
+                SlideMenu.OnNavigateCreateDream += OpenCreateDream;
+                SlideMenu.OnNavigateCreateGroup += OpenCreateOrJoinGroup;
+                SlideMenu.OnLogoutRequested += ConfirmLogout;
             }
         }
 
@@ -36,20 +49,36 @@ namespace Maynabunk.Scenes
             }
 
             View?.SetUserName(_session.CurrentUser.DisplayName);
+            SlideMenu?.BindUser(_session.CurrentUser.DisplayName, _session.CurrentUser.Email);
         }
 
         private void OnDisable()
         {
             if (View != null)
             {
+                View.OnMenuClicked -= HandleOpenMenu;
                 View.OnPersonalSavingsClicked -= OpenPersonalList;
                 View.OnSharedSavingsClicked -= OpenSharedGroups;
                 View.OnLogoutClicked -= ConfirmLogout;
             }
+
+            if (SlideMenu != null)
+            {
+                SlideMenu.OnNavigateHome -= HandleMenuHome;
+                SlideMenu.OnNavigatePersonal -= OpenPersonalList;
+                SlideMenu.OnNavigateShared -= OpenSharedGroups;
+                SlideMenu.OnNavigateCreateDream -= OpenCreateDream;
+                SlideMenu.OnNavigateCreateGroup -= OpenCreateOrJoinGroup;
+                SlideMenu.OnLogoutRequested -= ConfirmLogout;
+            }
         }
 
+        private void HandleOpenMenu() => SlideMenu?.ButtonMenuOpen();
+        private void HandleMenuHome() => SlideMenu?.ButtonMenuClose();
         private void OpenPersonalList() => _session.LoadScene(MaynabunkScenes.PersonalList);
         private void OpenSharedGroups() => _session.LoadScene(MaynabunkScenes.SharedGroups);
+        private void OpenCreateDream() => _session.LoadScene(MaynabunkScenes.CreateDream);
+        private void OpenCreateOrJoinGroup() => _session.LoadScene(MaynabunkScenes.CreateOrJoinGroup);
 
         private void ConfirmLogout()
         {
@@ -69,4 +98,3 @@ namespace Maynabunk.Scenes
         }
     }
 }
-

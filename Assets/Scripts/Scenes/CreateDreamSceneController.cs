@@ -10,6 +10,7 @@ namespace Maynabunk.Scenes
     {
         public CreateDreamView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -54,6 +55,7 @@ namespace Maynabunk.Scenes
             if (_session.CurrentUser == null) return;
 
             View?.SetBusy(true);
+            Loading?.Show("Mohon tunggu, menyimpan target...");
             try
             {
                 PersonalGoal created = await _session.PersonalService.CreateGoalAsync(
@@ -63,12 +65,14 @@ namespace Maynabunk.Scenes
                     imagePath);
 
                 View?.SetBusy(false);
+                Loading?.Hide();
                 _session.SelectGoal(created);
                 _session.LoadScene(MaynabunkScenes.PersonalDetail);
             }
             catch (Exception ex)
             {
                 View?.SetBusy(false);
+                Loading?.Hide();
                 View?.SetError(ex.Message);
                 Popup?.ShowAlert("Gagal Membuat Target", ex.Message);
             }

@@ -12,6 +12,7 @@ namespace Maynabunk.Scenes
     {
         public ConfirmDepositsView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -93,6 +94,7 @@ namespace Maynabunk.Scenes
         {
             if (_session.SelectedGroup == null || _session.CurrentUser == null) return;
 
+            Loading?.Show("Mohon tunggu, memproses setoran...");
             try
             {
                 await _session.SharedService.ReviewDepositAsync(
@@ -101,10 +103,12 @@ namespace Maynabunk.Scenes
                     _session.CurrentUser.Uid,
                     approve);
 
+                Loading?.Hide();
                 View?.SetStatus(approve ? "Setoran dikonfirmasi." : "Setoran ditolak.", false);
             }
             catch (Exception ex)
             {
+                Loading?.Hide();
                 View?.SetStatus(ex.Message, true);
                 View?.SetPendingDeposits(_session.SelectedGroupPendingDeposits);
                 Popup?.ShowAlert("Gagal Memproses", ex.Message);

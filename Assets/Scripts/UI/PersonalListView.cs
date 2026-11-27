@@ -13,6 +13,7 @@ namespace Maynabunk.UI
 
         [Header("Navigation & Tabs")]
         public Button BackButton;
+        public Button MenuButton;
         public Button TabAllButton;
         public Button TabActiveButton;
         public Button TabAchievedButton;
@@ -40,6 +41,7 @@ namespace Maynabunk.UI
         private Func<string, Sprite> _spriteResolver;
 
         public event Action OnBackClicked;
+        public event Action OnMenuClicked;
         public event Action OnAddTargetClicked;
         public event Action<PersonalGoal> OnGoalSelected;
 
@@ -52,6 +54,8 @@ namespace Maynabunk.UI
         {
             if (BackButton != null)
                 BackButton.onClick.AddListener(() => OnBackClicked?.Invoke());
+            if (MenuButton != null)
+                MenuButton.onClick.AddListener(() => OnMenuClicked?.Invoke());
             if (AddTargetButton != null)
                 AddTargetButton.onClick.AddListener(() => OnAddTargetClicked?.Invoke());
 

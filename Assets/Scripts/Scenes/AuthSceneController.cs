@@ -10,6 +10,7 @@ namespace Maynabunk.Scenes
         public AuthView View;
         public ForgotPasswordPopup ForgotPopup;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -72,14 +73,17 @@ namespace Maynabunk.Scenes
 
             if (_session.AuthService.CurrentUser != null)
             {
+                Loading?.Show("Mohon tunggu, sedang masuk...");
                 try
                 {
                     var profile = await _session.AuthService.FetchUserProfileAsync(_session.AuthService.CurrentUser);
+                    Loading?.Hide();
                     _session.StartUserSession(profile);
                     _session.LoadScene(MaynabunkScenes.HomeHub);
                 }
                 catch
                 {
+                    Loading?.Hide();
                     View?.ResetForm();
                 }
             }
@@ -95,17 +99,20 @@ namespace Maynabunk.Scenes
 
             View?.SetBusy(true);
             View?.SetStatus("Sedang masuk...", false);
+            Loading?.Show("Mohon tunggu, sedang masuk...");
 
             try
             {
                 var profile = await _session.AuthService.SignInAsync(email, password);
                 View?.SetBusy(false);
+                Loading?.Hide();
                 _session.StartUserSession(profile);
                 _session.LoadScene(MaynabunkScenes.HomeHub);
             }
             catch (Exception ex)
             {
                 View?.SetBusy(false);
+                Loading?.Hide();
                 View?.SetStatus(ex.Message, true);
                 Popup?.ShowAlert("Gagal Masuk", ex.Message);
             }
@@ -121,17 +128,20 @@ namespace Maynabunk.Scenes
 
             View?.SetBusy(true);
             View?.SetStatus("Membuat akun...", false);
+            Loading?.Show("Mohon tunggu, membuat akun...");
 
             try
             {
                 var profile = await _session.AuthService.RegisterAsync(email, password, displayName);
                 View?.SetBusy(false);
+                Loading?.Hide();
                 _session.StartUserSession(profile);
                 _session.LoadScene(MaynabunkScenes.HomeHub);
             }
             catch (Exception ex)
             {
                 View?.SetBusy(false);
+                Loading?.Hide();
                 View?.SetStatus(ex.Message, true);
                 Popup?.ShowAlert("Gagal Daftar", ex.Message);
             }
@@ -152,16 +162,19 @@ namespace Maynabunk.Scenes
             }
 
             ForgotPopup?.SetBusy(true);
+            Loading?.Show("Mengirim tautan pemulihan...");
             try
             {
                 await _session.AuthService.SendPasswordResetAsync(email);
                 ForgotPopup?.SetBusy(false);
+                Loading?.Hide();
                 ForgotPopup?.Hide();
                 Popup?.ShowAlert("Email Terkirim", $"Tautan reset kata sandi telah dikirim ke {email}.");
             }
             catch (Exception ex)
             {
                 ForgotPopup?.SetBusy(false);
+                Loading?.Hide();
                 ForgotPopup?.SetError(ex.Message);
             }
         }

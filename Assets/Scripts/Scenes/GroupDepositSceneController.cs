@@ -9,6 +9,7 @@ namespace Maynabunk.Scenes
     {
         public GroupDepositView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -60,6 +61,7 @@ namespace Maynabunk.Scenes
             if (_session.CurrentUser == null || _session.SelectedGroup == null) return;
 
             View?.SetBusy(true);
+            Loading?.Show("Mohon tunggu, mengirim setoran...");
             try
             {
                 await _session.SharedService.SubmitDepositAsync(
@@ -70,6 +72,7 @@ namespace Maynabunk.Scenes
                     note);
 
                 View?.SetBusy(false);
+                Loading?.Hide();
                 bool isAdmin = _session.SelectedGroup.IsAdmin(_session.CurrentUser.Uid);
                 string msg = isAdmin
                     ? "Setoran kamu langsung tercatat dan terkonfirmasi."
@@ -84,6 +87,7 @@ namespace Maynabunk.Scenes
             catch (Exception ex)
             {
                 View?.SetBusy(false);
+                Loading?.Hide();
                 View?.SetError(ex.Message);
                 Popup?.ShowAlert("Gagal Mengirim Setoran", ex.Message);
             }

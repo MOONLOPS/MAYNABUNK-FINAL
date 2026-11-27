@@ -11,6 +11,7 @@ namespace Maynabunk.Scenes
     {
         public PersonalDetailView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -49,6 +50,11 @@ namespace Maynabunk.Scenes
                 return;
             }
 
+            if (!_session.HasLoadedGoalDeposits)
+                Loading?.Show("Mohon tunggu, sedang mengambil riwayat...");
+            else
+                Loading?.Hide();
+
             RefreshGoal();
             View?.SetDeposits(_session.SelectedGoalDeposits);
         }
@@ -75,7 +81,12 @@ namespace Maynabunk.Scenes
         }
 
         private void HandleGoalsChanged(List<PersonalGoal> _) => RefreshGoal();
-        private void HandleDepositsChanged(List<PersonalDeposit> deposits) => View?.SetDeposits(deposits);
+
+        private void HandleDepositsChanged(List<PersonalDeposit> deposits)
+        {
+            Loading?.Hide();
+            View?.SetDeposits(deposits);
+        }
         private void HandleBack() => _session.LoadScene(MaynabunkScenes.PersonalList);
         private void HandleRecordDeposit() => _session.LoadScene(MaynabunkScenes.RecordPersonalDeposit);
     }

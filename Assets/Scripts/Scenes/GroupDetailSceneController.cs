@@ -10,6 +10,7 @@ namespace Maynabunk.Scenes
     {
         public GroupDetailView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -51,6 +52,11 @@ namespace Maynabunk.Scenes
                 return;
             }
 
+            if (!_session.HasLoadedGroupMembers)
+                Loading?.Show("Mohon tunggu, sedang mengambil data grup...");
+            else
+                Loading?.Hide();
+
             RefreshGroup();
             View?.SetMembers(_session.SelectedGroupMembers);
             View?.SetPendingCount(_session.SelectedGroupPendingDeposits.Count);
@@ -81,7 +87,12 @@ namespace Maynabunk.Scenes
         }
 
         private void HandleGroupsChanged(List<SavingsGroup> _) => RefreshGroup();
-        private void HandleMembersChanged(List<GroupMember> members) => View?.SetMembers(members);
+
+        private void HandleMembersChanged(List<GroupMember> members)
+        {
+            Loading?.Hide();
+            View?.SetMembers(members);
+        }
         private void HandleDepositsChanged(List<GroupDeposit> pending) => View?.SetPendingCount(pending.Count);
         private void HandleBack() => _session.LoadScene(MaynabunkScenes.SharedGroups);
         private void HandleRecordDeposit() => _session.LoadScene(MaynabunkScenes.GroupDeposit);

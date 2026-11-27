@@ -8,16 +8,20 @@ namespace Maynabunk.UI
     public class HomeHubView : MonoBehaviour
     {
         public TMP_Text GreetingText;
+        public Button MenuButton;
         public Button PersonalSavingsButton;
         public Button SharedSavingsButton;
         public Button LogoutButton;
 
+        public event Action OnMenuClicked;
         public event Action OnPersonalSavingsClicked;
         public event Action OnSharedSavingsClicked;
         public event Action OnLogoutClicked;
 
         private void Awake()
         {
+            if (MenuButton != null)
+                MenuButton.onClick.AddListener(() => OnMenuClicked?.Invoke());
             if (PersonalSavingsButton != null)
                 PersonalSavingsButton.onClick.AddListener(() => OnPersonalSavingsClicked?.Invoke());
             if (SharedSavingsButton != null)

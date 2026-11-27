@@ -9,6 +9,7 @@ namespace Maynabunk.UI
     public class SharedGroupsView : MonoBehaviour
     {
         public Button BackButton;
+        public Button MenuButton;
         public Button CreateGroupButton;
         public Button JoinGroupButton;
         public Transform GroupsContainer;
@@ -18,6 +19,7 @@ namespace Maynabunk.UI
         private readonly List<GroupCardView> _cards = new List<GroupCardView>();
 
         public event Action OnBackClicked;
+        public event Action OnMenuClicked;
         public event Action OnCreateGroupClicked;
         public event Action OnJoinGroupClicked;
         public event Action<SavingsGroup> OnGroupSelected;
@@ -26,6 +28,8 @@ namespace Maynabunk.UI
         {
             if (BackButton != null)
                 BackButton.onClick.AddListener(() => OnBackClicked?.Invoke());
+            if (MenuButton != null)
+                MenuButton.onClick.AddListener(() => OnMenuClicked?.Invoke());
             if (CreateGroupButton != null)
                 CreateGroupButton.onClick.AddListener(() => OnCreateGroupClicked?.Invoke());
             if (JoinGroupButton != null)

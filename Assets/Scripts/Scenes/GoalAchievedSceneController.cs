@@ -9,6 +9,7 @@ namespace Maynabunk.Scenes
     {
         public GoalAchievedView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;

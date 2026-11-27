@@ -31,6 +31,11 @@ namespace Maynabunk.Core
 
         public Sprite FallbackDreamSprite { get; set; }
 
+        public bool HasLoadedGoals { get; private set; }
+        public bool HasLoadedGroups { get; private set; }
+        public bool HasLoadedGoalDeposits { get; private set; }
+        public bool HasLoadedGroupMembers { get; private set; }
+
         public event Action<bool, string> OnFirebaseReady;
         public event Action<List<PersonalGoal>> OnGoalsChanged;
         public event Action<List<PersonalDeposit>> OnGoalDepositsChanged;
@@ -148,11 +153,16 @@ namespace Maynabunk.Core
             if (CurrentUser == null) return;
 
             DisposeAllListeners();
+            HasLoadedGoals = false;
+            HasLoadedGroups = false;
+            HasLoadedGoalDeposits = false;
+            HasLoadedGroupMembers = false;
 
             _unsubscribeGoals = PersonalService.ListenGoals(
                 CurrentUser.Uid,
                 goals => RunOnMainThread(() =>
                 {
+                    HasLoadedGoals = true;
                     PersonalGoals = goals ?? new List<PersonalGoal>();
                     if (SelectedGoal != null)
                     {
@@ -161,12 +171,18 @@ namespace Maynabunk.Core
                     }
                     OnGoalsChanged?.Invoke(PersonalGoals);
                 }),
-                err => RunOnMainThread(() => Debug.LogWarning("[Maynabunk] Goals listener: " + err)));
+                err => RunOnMainThread(() =>
+                {
+                    HasLoadedGoals = true;
+                    Debug.LogWarning("[Maynabunk] Goals listener: " + err);
+                    OnGoalsChanged?.Invoke(PersonalGoals);
+                }));
 
             _unsubscribeGroups = SharedService.ListenMyGroups(
                 CurrentUser.Uid,
                 groups => RunOnMainThread(() =>
                 {
+                    HasLoadedGroups = true;
                     MyGroups = groups ?? new List<SavingsGroup>();
                     if (SelectedGroup != null)
                     {
@@ -175,13 +191,19 @@ namespace Maynabunk.Core
                     }
                     OnGroupsChanged?.Invoke(MyGroups);
                 }),
-                err => RunOnMainThread(() => Debug.LogWarning("[Maynabunk] Groups listener: " + err)));
+                err => RunOnMainThread(() =>
+                {
+                    HasLoadedGroups = true;
+                    Debug.LogWarning("[Maynabunk] Groups listener: " + err);
+                    OnGroupsChanged?.Invoke(MyGroups);
+                }));
         }
 
         public void SelectGoal(PersonalGoal goal)
         {
             SelectedGoal = goal;
             SelectedGoalDeposits = new List<PersonalDeposit>();
+            HasLoadedGoalDeposits = false;
             ClearGoalListener();
 
             if (CurrentUser == null || SelectedGoal == null) return;
@@ -191,10 +213,16 @@ namespace Maynabunk.Core
                 SelectedGoal.Id,
                 deposits => RunOnMainThread(() =>
                 {
+                    HasLoadedGoalDeposits = true;
                     SelectedGoalDeposits = deposits ?? new List<PersonalDeposit>();
                     OnGoalDepositsChanged?.Invoke(SelectedGoalDeposits);
                 }),
-                err => RunOnMainThread(() => Debug.LogWarning("[Maynabunk] Personal deposits listener: " + err)));
+                err => RunOnMainThread(() =>
+                {
+                    HasLoadedGoalDeposits = true;
+                    Debug.LogWarning("[Maynabunk] Personal deposits listener: " + err);
+                    OnGoalDepositsChanged?.Invoke(SelectedGoalDeposits);
+                }));
         }
 
         public void UpdateSelectedGoal(PersonalGoal goal)
@@ -215,6 +243,7 @@ namespace Maynabunk.Core
             SelectedGroupMembers = new List<GroupMember>();
             SelectedGroupDeposits = new List<GroupDeposit>();
             SelectedGroupPendingDeposits = new List<GroupDeposit>();
+            HasLoadedGroupMembers = false;
             ClearGroupListeners();
 
             if (CurrentUser == null || SelectedGroup == null) return;
@@ -223,10 +252,16 @@ namespace Maynabunk.Core
                 SelectedGroup.Id,
                 members => RunOnMainThread(() =>
                 {
+                    HasLoadedGroupMembers = true;
                     SelectedGroupMembers = members ?? new List<GroupMember>();
                     OnGroupMembersChanged?.Invoke(SelectedGroupMembers);
                 }),
-                err => RunOnMainThread(() => Debug.LogWarning("[Maynabunk] Group members listener: " + err)));
+                err => RunOnMainThread(() =>
+                {
+                    HasLoadedGroupMembers = true;
+                    Debug.LogWarning("[Maynabunk] Group members listener: " + err);
+                    OnGroupMembersChanged?.Invoke(SelectedGroupMembers);
+                }));
 
             _unsubscribeGroupDeposits = SharedService.ListenDeposits(
                 SelectedGroup.Id,
@@ -252,6 +287,10 @@ namespace Maynabunk.Core
             DisposeAllListeners();
             AuthService?.SignOut();
             CurrentUser = null;
+            HasLoadedGoals = false;
+            HasLoadedGroups = false;
+            HasLoadedGoalDeposits = false;
+            HasLoadedGroupMembers = false;
             PersonalGoals.Clear();
             MyGroups.Clear();
             SelectedGoal = null;

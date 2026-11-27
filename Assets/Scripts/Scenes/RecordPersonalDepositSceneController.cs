@@ -9,6 +9,7 @@ namespace Maynabunk.Scenes
     {
         public RecordPersonalDepositView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -60,6 +61,7 @@ namespace Maynabunk.Scenes
             if (_session.CurrentUser == null || _session.SelectedGoal == null) return;
 
             View?.SetBusy(true);
+            Loading?.Show("Mohon tunggu, menyimpan setoran...");
             try
             {
                 var (updatedGoal, justAchieved) = await _session.PersonalService.RecordDepositAsync(
@@ -68,6 +70,7 @@ namespace Maynabunk.Scenes
                     amount);
 
                 View?.SetBusy(false);
+                Loading?.Hide();
                 if (updatedGoal != null)
                     _session.UpdateSelectedGoal(updatedGoal);
 
@@ -79,6 +82,7 @@ namespace Maynabunk.Scenes
             catch (Exception ex)
             {
                 View?.SetBusy(false);
+                Loading?.Hide();
                 View?.SetError(ex.Message);
                 Popup?.ShowAlert("Gagal Menyimpan", ex.Message);
             }

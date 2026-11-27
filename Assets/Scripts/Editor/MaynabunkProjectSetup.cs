@@ -7,6 +7,7 @@ using Maynabunk.UI;
 using TMPro;
 using Unity.CodeEditor;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -23,6 +24,7 @@ namespace Maynabunk.Editor
         private const string SpriteDir = "Assets/Sprites/UI";
         private const string TmpFontDir = "Assets/Fonts/TMP";
         private const string ScenesDir = "Assets/Scenes";
+        private const string AnimDir = "Assets/Anim";
         private const string Vs2026Path = @"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.exe";
 
         // Exact palette from MAYNABUNK UI mockups
@@ -53,6 +55,14 @@ namespace Maynabunk.Editor
             public Sprite BackArrow;
             public Sprite UserIcon;
             public Sprite LockIcon;
+            public Sprite ReloadIcon;
+            public Sprite HamburgerIcon;
+        }
+
+        private class AnimAssets
+        {
+            public RuntimeAnimatorController LoadingController;
+            public RuntimeAnimatorController MenuController;
         }
 
         private class FontSet
@@ -73,6 +83,7 @@ namespace Maynabunk.Editor
 
             UiSprites sprites = GenerateAllSprites();
             FontSet fonts = EnsurePoppinsAndMontserratFonts();
+            AnimAssets anims = GenerateAnimations();
 
             var buildScenes = new List<EditorBuildSettingsScene>
             {
@@ -80,109 +91,139 @@ namespace Maynabunk.Editor
                 {
                     var view = BuildAuthView(safe, sprites, fonts);
                     var forgot = BuildForgotPasswordPopup(canvas, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<AuthSceneController>("SceneController");
                     ctrl.View = view;
                     ctrl.ForgotPopup = forgot;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.HomeHub, MintBg, (safe, canvas) =>
                 {
                     var view = BuildHomeHubView(safe, sprites, fonts);
+                    var menu = BuildSlideMenuPanel(canvas, sprites, fonts, anims.MenuController);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<HomeHubSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.SlideMenu = menu;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.PersonalList, MintBg, (safe, canvas) =>
                 {
                     var view = BuildPersonalListView(safe, sprites, fonts);
+                    var menu = BuildSlideMenuPanel(canvas, sprites, fonts, anims.MenuController);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<PersonalListSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.SlideMenu = menu;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.CreateDream, MintBg, (safe, canvas) =>
                 {
                     var view = BuildCreateDreamView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<CreateDreamSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.PersonalDetail, MintBg, (safe, canvas) =>
                 {
                     var view = BuildPersonalDetailView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<PersonalDetailSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.RecordPersonalDeposit, MintBg, (safe, canvas) =>
                 {
                     var view = BuildRecordPersonalDepositView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<RecordPersonalDepositSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.GoalAchieved, Gold, (safe, canvas) =>
                 {
                     var view = BuildGoalAchievedView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<GoalAchievedSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.SharedGroups, MintBg, (safe, canvas) =>
                 {
                     var view = BuildSharedGroupsView(safe, sprites, fonts);
+                    var menu = BuildSlideMenuPanel(canvas, sprites, fonts, anims.MenuController);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<SharedGroupsSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.SlideMenu = menu;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.CreateOrJoinGroup, MintBg, (safe, canvas) =>
                 {
                     var view = BuildCreateOrJoinGroupView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<CreateOrJoinGroupSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.GroupDetail, MintBg, (safe, canvas) =>
                 {
                     var view = BuildGroupDetailView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<GroupDetailSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.GroupDeposit, MintBg, (safe, canvas) =>
                 {
                     var view = BuildGroupDepositView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<GroupDepositSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 }),
                 BuildScene(MaynabunkScenes.ConfirmDeposits, MintBg, (safe, canvas) =>
                 {
                     var view = BuildConfirmDepositsView(safe, sprites, fonts);
+                    var loading = BuildLoadingPanel(canvas, sprites, fonts, anims.LoadingController);
                     var popup = BuildPopupPanel(canvas, sprites, fonts);
                     var ctrl = CreateController<ConfirmDepositsSceneController>("SceneController");
                     ctrl.View = view;
+                    ctrl.Loading = loading;
                     ctrl.Popup = popup;
                     ctrl.FallbackDreamSprite = sprites.DreamPlaceholder;
                 })
@@ -325,7 +366,110 @@ namespace Maynabunk.Editor
                 UnityEngine.Object.DestroyImmediate(guardGo);
             }
 
+            // Verify Animation Clips & Animator Controllers
+            var loadingClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "/LoadingAnim.anim");
+            var openClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "/OpenMenu.anim");
+            var closeClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "/CloseMenu.anim");
+            var loadingCtrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(AnimDir + "/LoadingIcon.controller");
+            var menuCtrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(AnimDir + "/MenuDrawer.controller");
+
+            if (loadingClip == null || openClip == null || closeClip == null || loadingCtrl == null || menuCtrl == null)
+                throw new Exception("One or more animation assets in Assets/Anim/ are missing.");
+            if (!AnimationUtility.GetAnimationClipSettings(loadingClip).loopTime)
+                throw new Exception("LoadingAnim.anim must have loopTime=true.");
+            if (AnimationUtility.GetAnimationClipSettings(openClip).loopTime || AnimationUtility.GetAnimationClipSettings(closeClip).loopTime)
+                throw new Exception("OpenMenu.anim and CloseMenu.anim must have loopTime=false.");
+
+            AnimationEvent[] closeEvents = AnimationUtility.GetAnimationEvents(closeClip);
+            bool hasHideEvent = false;
+            foreach (AnimationEvent ev in closeEvents)
+            {
+                if (ev.functionName == "HidePanel")
+                {
+                    hasHideEvent = true;
+                    break;
+                }
+            }
+            if (!hasHideEvent)
+                throw new Exception("CloseMenu.anim is missing HidePanel AnimationEvent.");
+
+            bool hasOpenBool = false;
+            foreach (AnimatorControllerParameter param in menuCtrl.parameters)
+            {
+                if (param.name == "open" && param.type == AnimatorControllerParameterType.Bool)
+                {
+                    hasOpenBool = true;
+                    break;
+                }
+            }
+            if (!hasOpenBool)
+                throw new Exception("MenuDrawer.controller is missing Bool parameter 'open'.");
+
+            Debug.Log("[MAYNABUNK_VERIFY] AnimAssets OK");
+
+            // Render 4 animation preview screenshots (540x960)
+            EditorSceneManager.OpenScene(ScenesDir + "/" + MaynabunkScenes.HomeHub + ".unity", OpenSceneMode.Single);
+            var homeCtrl = UnityEngine.Object.FindFirstObjectByType<HomeHubSceneController>();
+            Camera homeCam = Camera.main;
+            if (homeCtrl != null && homeCam != null)
+            {
+                RenderCameraPreview(homeCam, Path.Combine(previewDir, "anim_02_home_hamburger.png"));
+
+                if (homeCtrl.Loading != null)
+                {
+                    homeCtrl.Loading.Show("Mohon tunggu, sedang mengambil data...");
+                    RenderCameraPreview(homeCam, Path.Combine(previewDir, "anim_01_loading_panel.png"));
+                    homeCtrl.Loading.Hide();
+                }
+
+                if (homeCtrl.SlideMenu != null && homeCtrl.SlideMenu.PanelMenu != null)
+                {
+                    homeCtrl.SlideMenu.BindUser("Jeremia", "jeremia@gmail.com");
+                    homeCtrl.SlideMenu.PanelMenu.SetActive(true);
+                    if (homeCtrl.SlideMenu.Anim != null)
+                        homeCtrl.SlideMenu.Anim.GetComponent<RectTransform>().anchoredPosition = new Vector2(-230f, 0f);
+                    RenderCameraPreview(homeCam, Path.Combine(previewDir, "anim_03_slide_menu_open.png"));
+                    homeCtrl.SlideMenu.CloseImmediate();
+                }
+            }
+
+            EditorSceneManager.OpenScene(ScenesDir + "/" + MaynabunkScenes.PersonalList + ".unity", OpenSceneMode.Single);
+            Camera listCam = Camera.main;
+            if (listCam != null)
+                RenderCameraPreview(listCam, Path.Combine(previewDir, "anim_04_personal_list_menu.png"));
+
+            EditorSceneManager.OpenScene(ScenesDir + "/" + MaynabunkScenes.Auth + ".unity", OpenSceneMode.Single);
             Debug.Log("[MAYNABUNK_VERIFY] ALL_PASSED");
+        }
+
+        private static void RenderCameraPreview(Camera cam, string outputPath)
+        {
+            var rt = new RenderTexture(540, 960, 24, RenderTextureFormat.ARGB32);
+            rt.Create();
+            cam.targetTexture = rt;
+            cam.aspect = 540f / 960f;
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Canvas.ForceUpdateCanvases();
+                LayoutGroup[] groups = UnityEngine.Object.FindObjectsByType<LayoutGroup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                for (int i = groups.Length - 1; i >= 0; i--)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(groups[i].GetComponent<RectTransform>());
+                Canvas.ForceUpdateCanvases();
+            }
+
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(540, 960, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, 540, 960), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(outputPath, tex.EncodeToPNG());
+
+            RenderTexture.active = null;
+            cam.targetTexture = null;
+            rt.Release();
+            UnityEngine.Object.DestroyImmediate(rt);
+            UnityEngine.Object.DestroyImmediate(tex);
         }
 
         private static void DeleteSceneIfExists(string path)
@@ -501,7 +645,268 @@ namespace Maynabunk.Editor
             return fontAsset;
         }
 
-        // ==================== POP-UP PANELS ====================
+        // ==================== ANIMATIONS ====================
+
+        private static AnimAssets GenerateAnimations()
+        {
+            Directory.CreateDirectory(AnimDir);
+
+            string loadingClipPath = AnimDir + "/LoadingAnim.anim";
+            string loadingCtrlPath = AnimDir + "/LoadingIcon.controller";
+            string openClipPath = AnimDir + "/OpenMenu.anim";
+            string closeClipPath = AnimDir + "/CloseMenu.anim";
+            string menuCtrlPath = AnimDir + "/MenuDrawer.controller";
+
+            DeleteAssetIfExists(loadingClipPath);
+            DeleteAssetIfExists(loadingCtrlPath);
+            DeleteAssetIfExists(openClipPath);
+            DeleteAssetIfExists(closeClipPath);
+            DeleteAssetIfExists(menuCtrlPath);
+
+            // 1. Loading rotation clip (60 samples: 0 -> -180 -> -360 on Z, Loop = true)
+            var loadingClip = new AnimationClip { frameRate = 60f };
+            var zRotCurve = new AnimationCurve(
+                new Keyframe(0f, 0f),
+                new Keyframe(0.5f, -180f),
+                new Keyframe(1.0f, -360f));
+            for (int i = 0; i < zRotCurve.keys.Length; i++)
+            {
+                AnimationUtility.SetKeyLeftTangentMode(zRotCurve, i, AnimationUtility.TangentMode.Linear);
+                AnimationUtility.SetKeyRightTangentMode(zRotCurve, i, AnimationUtility.TangentMode.Linear);
+            }
+            loadingClip.SetCurve("", typeof(Transform), "localEulerAnglesRaw.z", zRotCurve);
+            SetClipLoop(loadingClip, true);
+            AssetDatabase.CreateAsset(loadingClip, loadingClipPath);
+
+            AnimatorController loadingCtrl = AnimatorController.CreateAnimatorControllerAtPath(loadingCtrlPath);
+            AnimatorState loadState = loadingCtrl.layers[0].stateMachine.AddState("LoadingAnim");
+            loadState.motion = loadingClip;
+            loadingCtrl.layers[0].stateMachine.defaultState = loadState;
+
+            // 2. OpenMenu slide-in clip (60 samples: x = -850 -> -230, Loop = false)
+            var openClip = new AnimationClip { frameRate = 60f };
+            var openCurve = AnimationCurve.EaseInOut(0f, -850f, 1.0f, -230f);
+            openClip.SetCurve("", typeof(RectTransform), "m_AnchoredPosition.x", openCurve);
+            SetClipLoop(openClip, false);
+            AssetDatabase.CreateAsset(openClip, openClipPath);
+
+            // 3. CloseMenu slide-out clip (60 samples: x = -230 -> -850, Loop = false + HidePanel event)
+            var closeClip = new AnimationClip { frameRate = 60f };
+            var closeCurve = AnimationCurve.EaseInOut(0f, -230f, 1.0f, -850f);
+            closeClip.SetCurve("", typeof(RectTransform), "m_AnchoredPosition.x", closeCurve);
+            SetClipLoop(closeClip, false);
+            AnimationUtility.SetAnimationEvents(closeClip, new[]
+            {
+                new AnimationEvent
+                {
+                    time = 1.0f,
+                    functionName = "HidePanel"
+                }
+            });
+            AssetDatabase.CreateAsset(closeClip, closeClipPath);
+
+            // 4. MenuDrawer Animator Controller (Bool parameter "open", duration = 0)
+            AnimatorController menuCtrl = AnimatorController.CreateAnimatorControllerAtPath(menuCtrlPath);
+            menuCtrl.AddParameter("open", AnimatorControllerParameterType.Bool);
+            AnimatorControllerParameter[] parameters = menuCtrl.parameters;
+            if (parameters.Length > 0)
+            {
+                parameters[0].defaultBool = true;
+                menuCtrl.parameters = parameters;
+            }
+
+            AnimatorStateMachine sm = menuCtrl.layers[0].stateMachine;
+            AnimatorState openState = sm.AddState("OpenMenu");
+            openState.motion = openClip;
+            openState.speed = 2.0f;
+
+            AnimatorState closeState = sm.AddState("CloseMenu");
+            closeState.motion = closeClip;
+            closeState.speed = 2.0f;
+
+            sm.defaultState = openState;
+
+            AnimatorStateTransition toClose = openState.AddTransition(closeState);
+            toClose.hasExitTime = false;
+            toClose.duration = 0f;
+            toClose.AddCondition(AnimatorConditionMode.IfNot, 0f, "open");
+
+            AnimatorStateTransition toOpen = closeState.AddTransition(openState);
+            toOpen.hasExitTime = false;
+            toOpen.duration = 0f;
+            toOpen.AddCondition(AnimatorConditionMode.If, 0f, "open");
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            return new AnimAssets
+            {
+                LoadingController = loadingCtrl,
+                MenuController = menuCtrl
+            };
+        }
+
+        private static void SetClipLoop(AnimationClip clip, bool loop)
+        {
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = loop;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+        }
+
+        private static void DeleteAssetIfExists(string assetPath)
+        {
+            if (File.Exists(assetPath))
+                AssetDatabase.DeleteAsset(assetPath);
+        }
+
+        // ==================== POP-UP & ANIMATION PANELS ====================
+
+        private static LoadingPanel BuildLoadingPanel(
+            Transform canvasParent,
+            UiSprites sp,
+            FontSet fonts,
+            RuntimeAnimatorController loadingController)
+        {
+            var overlay = CreateChild(canvasParent, "PanelLoading");
+            StretchFull(overlay);
+            var dim = overlay.AddComponent<Image>();
+            dim.color = DimOverlay;
+            dim.raycastTarget = true;
+
+            var panel = overlay.AddComponent<LoadingPanel>();
+            panel.OverlayRoot = overlay;
+
+            var centerWrap = CreateVerticalGroup(overlay.transform, "CenterWrap", 0f);
+            StretchFull(centerWrap, 80f, 0f);
+            centerWrap.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            var card = CreateCardBox(centerWrap.transform, "LoadingCard", sp.Card, Color.white);
+            AddLayoutElement(card, 640f, -1f);
+            var cv = card.AddComponent<VerticalLayoutGroup>();
+            cv.padding = new RectOffset(44, 44, 48, 48);
+            cv.spacing = 28f;
+            cv.childAlignment = TextAnchor.MiddleCenter;
+            cv.childControlWidth = true;
+            cv.childControlHeight = true;
+            cv.childForceExpandWidth = false;
+            cv.childForceExpandHeight = false;
+
+            var iconGo = CreateChild(card.transform, "LoadingIcon");
+            AddLayoutElement(iconGo, 150f, 150f);
+            var iconImg = iconGo.AddComponent<Image>();
+            iconImg.sprite = sp.ReloadIcon;
+            iconImg.preserveAspect = true;
+            iconImg.color = Gold;
+
+            var animator = iconGo.AddComponent<Animator>();
+            animator.runtimeAnimatorController = loadingController;
+
+            panel.MessageText = AddAutoText(card.transform, "LoadingText", "Mohon tunggu, sedang mengambil data...", fonts.PoppinsSemiBold, 32f, DarkTeal, TextAlignmentOptions.Center);
+            AddLayoutElement(panel.MessageText.gameObject, 540f, -1f);
+
+            overlay.SetActive(false);
+            return panel;
+        }
+
+        private static SlideMenuPanel BuildSlideMenuPanel(
+            Transform canvasParent,
+            UiSprites sp,
+            FontSet fonts,
+            RuntimeAnimatorController menuController)
+        {
+            var overlay = CreateChild(canvasParent, "PanelMenu");
+            StretchFull(overlay);
+            var dim = overlay.AddComponent<Image>();
+            dim.color = DimOverlay;
+            dim.raycastTarget = true;
+
+            var backdropBtn = overlay.AddComponent<Button>();
+            backdropBtn.transition = Selectable.Transition.None;
+
+            var slideMenu = overlay.AddComponent<SlideMenuPanel>();
+            slideMenu.PanelMenu = overlay;
+            slideMenu.BackdropCloseButton = backdropBtn;
+
+            var drawer = CreateChild(overlay.transform, "MenuDrawer");
+            var drt = drawer.GetComponent<RectTransform>();
+            drt.anchorMin = new Vector2(0.5f, 0f);
+            drt.anchorMax = new Vector2(0.5f, 1f);
+            drt.pivot = new Vector2(0.5f, 0.5f);
+            drt.sizeDelta = new Vector2(620f, 0f);
+            drt.anchoredPosition = new Vector2(-850f, 0f);
+
+            var drawerBg = drawer.AddComponent<Image>();
+            drawerBg.color = Color.white;
+            drawerBg.raycastTarget = true;
+
+            var anim = drawer.AddComponent<Animator>();
+            anim.runtimeAnimatorController = menuController;
+            slideMenu.Anim = anim;
+
+            var kelola = drawer.AddComponent<KelolaAnimImage>();
+            kelola.PanelMenu = overlay;
+
+            var dv = drawer.AddComponent<VerticalLayoutGroup>();
+            dv.padding = new RectOffset(36, 36, 72, 48);
+            dv.spacing = 18f;
+            dv.childControlWidth = true;
+            dv.childControlHeight = true;
+            dv.childForceExpandWidth = true;
+            dv.childForceExpandHeight = false;
+
+            var brandRow = CreateHorizontalRow(drawer.transform, "DrawerBrandRow", 16f, TextAnchor.MiddleLeft);
+            AddLayoutElement(brandRow, -1f, 88f, flexibleHeight: 0f);
+
+            var logoCircle = CreateChild(brandRow.transform, "LogoCircle");
+            AddLayoutElement(logoCircle, 84f, 84f);
+            var logoImg = logoCircle.AddComponent<Image>();
+            logoImg.sprite = sp.Circle;
+            logoImg.preserveAspect = true;
+            logoImg.color = Gold;
+            var mbTxt = AddAutoText(logoCircle.transform, "MB", "MB", fonts.MontserratExtraBold, 36f, MedTeal, TextAlignmentOptions.Center);
+            StretchFull(mbTxt.gameObject);
+
+            var brandTitle = AddAutoText(brandRow.transform, "BrandTitle", "MAYNABUNK", fonts.MontserratExtraBold, 34f, Gold, TextAlignmentOptions.Left);
+            AddLayoutElement(brandTitle.gameObject, -1f, 60f, flexibleWidth: 1f);
+
+            var closeGo = CreateChild(brandRow.transform, "CloseDrawerBtn");
+            AddLayoutElement(closeGo, 74f, 74f);
+            var closeImg = closeGo.AddComponent<Image>();
+            closeImg.sprite = sp.Circle;
+            closeImg.preserveAspect = true;
+            closeImg.color = SoftCardMint;
+            slideMenu.CloseDrawerButton = closeGo.AddComponent<Button>();
+            var closeLbl = AddAutoText(closeGo.transform, "X", "×", fonts.MontserratBold, 42f, DarkTeal, TextAlignmentOptions.Center);
+            StretchFull(closeLbl.gameObject);
+
+            var userCard = CreateCardBox(drawer.transform, "UserProfileCard", sp.Card, SoftCardMint);
+            AddLayoutElement(userCard, -1f, -1f);
+            var ucv = userCard.AddComponent<VerticalLayoutGroup>();
+            ucv.padding = new RectOffset(28, 28, 22, 22);
+            ucv.spacing = 6f;
+            ucv.childControlWidth = true;
+            ucv.childControlHeight = true;
+            ucv.childForceExpandWidth = true;
+            ucv.childForceExpandHeight = false;
+
+            slideMenu.UserNameText = AddAutoText(userCard.transform, "UserName", "Penabung", fonts.MontserratBold, 32f, DarkTeal, TextAlignmentOptions.Left);
+            slideMenu.UserEmailText = AddAutoText(userCard.transform, "UserEmail", "user@email.com", fonts.PoppinsRegular, 24f, MedTeal, TextAlignmentOptions.Left);
+
+            AddSpacer(drawer.transform, 8f);
+            AddAutoText(drawer.transform, "NavHeader", "MENU NAVIGASI", fonts.PoppinsBold, 24f, MutedGray, TextAlignmentOptions.Left);
+
+            (slideMenu.HomeButton, _) = CreatePillButton(drawer.transform, "BtnMenuHome", sp.MediumPill, LightMintTrack, "Beranda", DarkTeal, fonts.PoppinsSemiBold, 28f, 88f);
+            (slideMenu.PersonalSavingsButton, _) = CreatePillButton(drawer.transform, "BtnMenuPersonal", sp.MediumPill, LightMintTrack, "Tabunganku", DarkTeal, fonts.PoppinsSemiBold, 28f, 88f);
+            (slideMenu.SharedSavingsButton, _) = CreatePillButton(drawer.transform, "BtnMenuShared", sp.MediumPill, LightMintTrack, "Tabungan Bersama", DarkTeal, fonts.PoppinsSemiBold, 28f, 88f);
+            (slideMenu.CreateDreamButton, _) = CreatePillButton(drawer.transform, "BtnMenuDream", sp.MediumPill, LightMintTrack, "Tambah Target Baru", DarkTeal, fonts.PoppinsSemiBold, 28f, 88f);
+            (slideMenu.CreateOrJoinGroupButton, _) = CreatePillButton(drawer.transform, "BtnMenuGroup", sp.MediumPill, LightMintTrack, "Buat / Gabung Grup", DarkTeal, fonts.PoppinsSemiBold, 28f, 88f);
+
+            AddFlexibleSpacer(drawer.transform, 20f);
+            (slideMenu.LogoutButton, _) = CreateOutlinedPillButton(drawer.transform, "BtnMenuLogout", sp.MediumPillOutline, sp.MediumPill, DarkTeal, "Keluar Akun", DarkTeal, fonts.MontserratBold, 30f, 92f);
+
+            overlay.SetActive(false);
+            return slideMenu;
+        }
 
         private static PopupPanel BuildPopupPanel(Transform canvasParent, UiSprites sp, FontSet fonts)
         {
@@ -641,8 +1046,11 @@ namespace Maynabunk.Editor
 
             Transform col = CreateCenteredColumn(root.transform, 72f, 56f, 24f);
 
-            var topBar = CreateHorizontalRow(col, "TopBar", 0f, TextAnchor.MiddleRight);
-            AddLayoutElement(topBar, -1f, 60f);
+            var topBar = CreateHorizontalRow(col, "TopBar", 0f, TextAnchor.MiddleLeft);
+            AddLayoutElement(topBar, -1f, 92f);
+            view.MenuButton = CreateCircleHamburgerButton(topBar.transform, sp);
+            var topSpacer = CreateChild(topBar.transform, "TopSpacer");
+            AddLayoutElement(topSpacer, -1f, 60f, flexibleWidth: 1f);
             view.LogoutButton = CreateAutoWidthTextButton(topBar.transform, "Keluar", fonts.PoppinsBold, 32f, MedTeal);
 
             AddSpacer(col, 32f);
@@ -668,7 +1076,7 @@ namespace Maynabunk.Editor
             var view = root.AddComponent<PersonalListView>();
 
             Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 24f);
-            view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Daftar Tabungan", MedTeal);
+            (view.BackButton, view.MenuButton) = CreateHeaderBarWithMenu(col, sp, fonts.MontserratBold, "Daftar Tabungan", MedTeal);
 
             var tabBar = CreateCardBox(col, "SegmentedTabs", sp.MediumPill, LightMintTrack);
             AddLayoutElement(tabBar, -1f, 112f, flexibleHeight: 0f);
@@ -1004,7 +1412,7 @@ namespace Maynabunk.Editor
             var view = root.AddComponent<SharedGroupsView>();
 
             Transform col = CreateCenteredColumn(root.transform, 48f, 40f, 24f);
-            view.BackButton = CreateHeaderBar(col, sp, fonts.MontserratBold, "Tabungan Bersama", DarkTeal);
+            (view.BackButton, view.MenuButton) = CreateHeaderBarWithMenu(col, sp, fonts.MontserratBold, "Tabungan Bersama", DarkTeal);
 
             var btnRow = CreateHorizontalRow(col, "ActionRow", 20f, TextAnchor.MiddleCenter);
             AddLayoutElement(btnRow, -1f, 114f);
@@ -1331,6 +1739,8 @@ namespace Maynabunk.Editor
             string backPath = SpriteDir + "/BackArrow.png";
             string userPath = SpriteDir + "/UserIcon.png";
             string lockPath = SpriteDir + "/LockIcon.png";
+            string reloadPath = SpriteDir + "/ReloadIcon.png";
+            string hamburgerPath = SpriteDir + "/HamburgerIcon.png";
 
             SaveRoundedRectPng(cardPath, 128, 128, 34f, 0f, Color.white);
             SaveRoundedRectPng(medPillPath, 160, 108, 52f, 0f, Color.white);
@@ -1346,6 +1756,8 @@ namespace Maynabunk.Editor
             SaveBackArrowPng(backPath, 64);
             SaveUserIconPng(userPath, 64);
             SaveLockIconPng(lockPath, 64);
+            SaveReloadIconPng(reloadPath, 192);
+            SaveHamburgerIconPng(hamburgerPath, 128);
 
             AssetDatabase.Refresh();
 
@@ -1364,7 +1776,9 @@ namespace Maynabunk.Editor
                 CheckIcon = ConfigureSpriteImporter(checkPath, Vector4.zero),
                 BackArrow = ConfigureSpriteImporter(backPath, Vector4.zero),
                 UserIcon = ConfigureSpriteImporter(userPath, Vector4.zero),
-                LockIcon = ConfigureSpriteImporter(lockPath, Vector4.zero)
+                LockIcon = ConfigureSpriteImporter(lockPath, Vector4.zero),
+                ReloadIcon = ConfigureSpriteImporter(reloadPath, Vector4.zero),
+                HamburgerIcon = ConfigureSpriteImporter(hamburgerPath, Vector4.zero)
             };
         }
 
@@ -1529,6 +1943,89 @@ namespace Maynabunk.Editor
             UnityEngine.Object.DestroyImmediate(tex);
         }
 
+        private static void SaveReloadIconPng(string path, int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+            float ringR = size * 0.31f;
+            float halfThick = size * 0.045f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                    Vector2 d = p - center;
+                    float dist = d.magnitude;
+                    float ringDist = Mathf.Abs(dist - ringR);
+                    float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                    if (ang < 0f) ang += 360f;
+
+                    // Open gap between 325 deg and 35 deg; arrowhead sits at 35..65 deg
+                    if (ang >= 50f && ang <= 335f)
+                    {
+                        float alpha = Mathf.Clamp01(0.5f + halfThick - ringDist);
+                        if (alpha > 0.01f)
+                            pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Max(pixels[y * size + x].a, alpha));
+                    }
+                }
+            }
+
+            // Triangular arrowhead pointing clockwise at ~32..55 deg
+            float tipAng = 30f * Mathf.Deg2Rad;
+            float baseAng = 68f * Mathf.Deg2Rad;
+            Vector2 tip = center + new Vector2(Mathf.Cos(tipAng), Mathf.Sin(tipAng)) * ringR;
+            Vector2 bOuter = center + new Vector2(Mathf.Cos(baseAng), Mathf.Sin(baseAng)) * (ringR + halfThick * 2.2f);
+            Vector2 bInner = center + new Vector2(Mathf.Cos(baseAng), Mathf.Sin(baseAng)) * (ringR - halfThick * 2.2f);
+            FillTriangle(pixels, size, size, tip, bOuter, bInner, Color.white);
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+        }
+
+        private static void SaveHamburgerIconPng(string path, int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+            float x0 = size * 0.18f;
+            float x1 = size * 0.82f;
+            float thick = size * 0.095f;
+            DrawThickLine(pixels, size, size, new Vector2(x0, size * 0.28f), new Vector2(x1, size * 0.28f), thick, Color.white);
+            DrawThickLine(pixels, size, size, new Vector2(x0, size * 0.50f), new Vector2(x1, size * 0.50f), thick, Color.white);
+            DrawThickLine(pixels, size, size, new Vector2(x0, size * 0.72f), new Vector2(x1, size * 0.72f), thick, Color.white);
+            tex.SetPixels(pixels);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+        }
+
+        private static void FillTriangle(Color[] pixels, int w, int h, Vector2 a, Vector2 b, Vector2 c, Color col)
+        {
+            float Cross(Vector2 p1, Vector2 p2, Vector2 p3) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+            int minX = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x))) - 2);
+            int maxX = Mathf.Min(w - 1, Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b.x, c.x))) + 2);
+            int minY = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y))) - 2);
+            int maxY = Mathf.Min(h - 1, Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y))) + 2);
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                    float d1 = Cross(p, a, b);
+                    float d2 = Cross(p, b, c);
+                    float d3 = Cross(p, c, a);
+                    bool hasNeg = (d1 < 0f) || (d2 < 0f) || (d3 < 0f);
+                    bool hasPos = (d1 > 0f) || (d2 > 0f) || (d3 > 0f);
+                    if (!(hasNeg && hasPos))
+                        pixels[y * w + x] = col;
+                }
+            }
+        }
+
         private static void DrawRoundedBoxStroke(Color[] pixels, int w, int h, int x0, int y0, int x1, int y1, float r, float stroke, Color col)
         {
             float cx = (x0 + x1) * 0.5f;
@@ -1653,12 +2150,43 @@ namespace Maynabunk.Editor
 
         private static Button CreateHeaderBar(Transform parent, UiSprites sp, TMP_FontAsset font, string title, Color titleColor)
         {
+            return CreateHeaderBarInternal(parent, sp, font, title, titleColor, false, out _);
+        }
+
+        private static (Button back, Button menu) CreateHeaderBarWithMenu(Transform parent, UiSprites sp, TMP_FontAsset font, string title, Color titleColor)
+        {
+            Button back = CreateHeaderBarInternal(parent, sp, font, title, titleColor, true, out Button menu);
+            return (back, menu);
+        }
+
+        private static Button CreateHeaderBarInternal(Transform parent, UiSprites sp, TMP_FontAsset font, string title, Color titleColor, bool includeMenu, out Button menuButton)
+        {
             var row = CreateHorizontalRow(parent, "HeaderBar", 20f, TextAnchor.MiddleLeft);
             AddLayoutElement(row, -1f, 96f);
             Button back = CreateCircleBackButton(row.transform, sp);
             TMP_Text txt = AddAutoText(row.transform, "HeaderTitle", title, font, 50f, titleColor, TextAlignmentOptions.Left);
             AddLayoutElement(txt.gameObject, -1f, 70f, flexibleWidth: 1f);
+            menuButton = includeMenu ? CreateCircleHamburgerButton(row.transform, sp) : null;
             return back;
+        }
+
+        private static Button CreateCircleHamburgerButton(Transform parent, UiSprites sp)
+        {
+            var btnGo = CreateChild(parent, "ButtonMenu");
+            AddLayoutElement(btnGo, 86f, 86f);
+            var bg = btnGo.AddComponent<Image>();
+            bg.sprite = sp.Circle;
+            bg.preserveAspect = true;
+            bg.color = Color.white;
+            var btn = btnGo.AddComponent<Button>();
+
+            var iconGo = CreateChild(btnGo.transform, "Hamburger");
+            StretchFull(iconGo, 18f);
+            var iconImg = iconGo.AddComponent<Image>();
+            iconImg.sprite = sp.HamburgerIcon;
+            iconImg.preserveAspect = true;
+            iconImg.color = DarkTeal;
+            return btn;
         }
 
         private static Button CreateCircleBackButton(Transform parent, UiSprites sp)

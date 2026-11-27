@@ -10,6 +10,7 @@ namespace Maynabunk.Scenes
     {
         public CreateOrJoinGroupView View;
         public PopupPanel Popup;
+        public LoadingPanel Loading;
         public Sprite FallbackDreamSprite;
 
         private MaynabunkSession _session;
@@ -56,6 +57,7 @@ namespace Maynabunk.Scenes
             if (_session.CurrentUser == null) return;
 
             View?.SetBusy(true);
+            Loading?.Show("Mohon tunggu, membuat grup...");
             try
             {
                 SavingsGroup group = await _session.SharedService.CreateGroupAsync(
@@ -66,12 +68,14 @@ namespace Maynabunk.Scenes
                     deadline);
 
                 View?.SetBusy(false);
+                Loading?.Hide();
                 _session.SelectGroup(group);
                 _session.LoadScene(MaynabunkScenes.GroupDetail);
             }
             catch (Exception ex)
             {
                 View?.SetBusy(false);
+                Loading?.Hide();
                 View?.SetStatus(ex.Message, true);
                 Popup?.ShowAlert("Gagal Membuat Grup", ex.Message);
             }
@@ -82,6 +86,7 @@ namespace Maynabunk.Scenes
             if (_session.CurrentUser == null) return;
 
             View?.SetBusy(true);
+            Loading?.Show("Mohon tunggu, bergabung ke grup...");
             try
             {
                 SavingsGroup group = await _session.SharedService.JoinGroupByCodeAsync(
@@ -90,6 +95,7 @@ namespace Maynabunk.Scenes
                     inviteCode);
 
                 View?.SetBusy(false);
+                Loading?.Hide();
                 _session.SelectGroup(group);
                 Popup?.ShowAlert(
                     "Berhasil Bergabung",
@@ -100,6 +106,7 @@ namespace Maynabunk.Scenes
             catch (Exception ex)
             {
                 View?.SetBusy(false);
+                Loading?.Hide();
                 View?.SetStatus(ex.Message, true);
                 Popup?.ShowAlert("Gagal Gabung Grup", ex.Message);
             }
