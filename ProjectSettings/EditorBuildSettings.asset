@@ -6,41 +6,41 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/01_AuthScene.unity
-    guid: cfa0369c1e96f5b42a5812ac9886eab8
+    path: Assets/Scene/01_Login.unity
+    guid: d76d4f41a19491a4681a8516ad3b224e
   - enabled: 1
-    path: Assets/Scenes/02_HomeHubScene.unity
-    guid: f7fabcbcf4e97da4bb29b4e9268bc6c5
+    path: Assets/Scene/02_Beranda.unity
+    guid: ec0df45d2e047e14f9bfaccac0381b5a
   - enabled: 1
-    path: Assets/Scenes/03_PersonalListScene.unity
-    guid: ba50303684b22dc429726a518253ed1b
+    path: Assets/Scene/03_Tabunganku.unity
+    guid: d483fdd834180a147bf07411d037c7be
   - enabled: 1
-    path: Assets/Scenes/04_CreateDreamScene.unity
-    guid: cf194ad3b7c67924087afff9f2c59746
+    path: Assets/Scene/04_TambahImpian.unity
+    guid: 3ef60007623e6a747b2cd80fb7a8a8aa
   - enabled: 1
-    path: Assets/Scenes/05_PersonalDetailScene.unity
-    guid: 992057a48091e124680132bc5e351b22
+    path: Assets/Scene/05_DetailTabungan.unity
+    guid: e62426304b8cf4e45833d3a909734e53
   - enabled: 1
-    path: Assets/Scenes/06_RecordPersonalDepositScene.unity
-    guid: 6ff40dcb7ba474a41ab4422e596418a7
+    path: Assets/Scene/06_CatatTabungan.unity
+    guid: 001a0e3d76cc44440bc4510b24fd6a1a
   - enabled: 1
-    path: Assets/Scenes/07_GoalAchievedScene.unity
-    guid: b239aa1576bde3942bb01b9d9c3f86f2
+    path: Assets/Scene/07_TargetTercapai.unity
+    guid: 76c4ade4441a1754aaaf66bc8d285527
   - enabled: 1
-    path: Assets/Scenes/08_SharedGroupsScene.unity
-    guid: 0817b42eea4759a47a5ef5ab4e9a1915
+    path: Assets/Scene/08_TabunganBersama.unity
+    guid: d1fdbecac4eb13f4aa1bbfb15c7688c7
   - enabled: 1
-    path: Assets/Scenes/09_CreateOrJoinGroupScene.unity
-    guid: f701e290308a6d746acffe812ea35c3f
+    path: Assets/Scene/09_BuatGabungGrup.unity
+    guid: aff14fa8586edcd44bbb46a0e4c6f89c
   - enabled: 1
-    path: Assets/Scenes/10_GroupDetailScene.unity
-    guid: 7f7c9225d79583e4cadab507796071f3
+    path: Assets/Scene/10_DetailGrup.unity
+    guid: 78d129684ee9fa14ebc9f59d33f9b987
   - enabled: 1
-    path: Assets/Scenes/11_GroupDepositScene.unity
-    guid: 2e272703f5b8b4141a312fc4769155d0
+    path: Assets/Scene/11_SetoranGrup.unity
+    guid: a24cbbccce3bc4847b6f2f4f99e42bb4
   - enabled: 1
-    path: Assets/Scenes/12_ConfirmDepositsScene.unity
-    guid: c10d6ab6d6d6f4941b318143ec1b3c8b
+    path: Assets/Scene/12_KonfirmasiSetoran.unity
+    guid: a0c236bfefadd8f498f191c356fa4984
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
