@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -114,7 +115,7 @@ public class HalamanTabunganBersama : MonoBehaviour
         {
             KartuGrup kartu = Instantiate(TemplateKartu, DaftarGrup);
             kartu.gameObject.SetActive(true);
-            kartu.IsiData(daftar[i], uidAktif, PilihGrup);
+            kartu.IsiData(daftar[i], uidAktif, PilihGrup, KonfirmasiKeluarGrup, KonfirmasiHapusGrup);
             _daftarKartu.Add(kartu);
         }
     }
@@ -130,6 +131,87 @@ public class HalamanTabunganBersama : MonoBehaviour
     {
         _sesi.PilihGrup(grup);
         _sesi.PindahScene(NamaScene.DetailGrup);
+    }
+
+    private void KonfirmasiKeluarGrup(GrupTabungan grup)
+    {
+        if (grup == null || _sesi.PenggunaAktif == null) return;
+
+        bool isAdmin = grup.AdalahAdmin(_sesi.PenggunaAktif.Uid);
+        string pesan = isAdmin && grup.DaftarIdAnggota.Count <= 1
+            ? $"Kamu satu-satunya anggota di grup \"{grup.Nama}\". Keluar akan menghapus grup ini. Lanjutkan?"
+            : (isAdmin
+                ? $"Keluar dari grup \"{grup.Nama}\"? Peran admin akan dialihkan ke anggota lain."
+                : $"Apakah kamu yakin ingin keluar dari grup \"{grup.Nama}\"?");
+
+        if (Popup != null)
+        {
+            Popup.TampilKonfirmasi(
+                "Keluar Grup",
+                pesan,
+                "Keluar",
+                "Batal",
+                () => ProsesKeluarGrup(grup));
+        }
+        else
+        {
+            ProsesKeluarGrup(grup);
+        }
+    }
+
+    private async void ProsesKeluarGrup(GrupTabungan grup)
+    {
+        if (grup == null || _sesi.PenggunaAktif == null) return;
+
+        Loading?.Tampilkan("Mohon tunggu, keluar dari grup...");
+        try
+        {
+            await _sesi.Grup.KeluarGrupAsync(grup.Id, _sesi.PenggunaAktif.Uid);
+            _sesi.HapusGrupLokal(grup.Id);
+            Loading?.Sembunyikan();
+        }
+        catch (Exception ex)
+        {
+            Loading?.Sembunyikan();
+            Popup?.TampilInfo("Gagal Keluar Grup", ex.Message);
+        }
+    }
+
+    private void KonfirmasiHapusGrup(GrupTabungan grup)
+    {
+        if (grup == null || _sesi.PenggunaAktif == null) return;
+
+        if (Popup != null)
+        {
+            Popup.TampilKonfirmasi(
+                "Hapus Grup",
+                $"Hapus permanen grup \"{grup.Nama}\"? Semua data anggota dan riwayat setoran di grup ini akan hilang.",
+                "Hapus",
+                "Batal",
+                () => ProsesHapusGrup(grup));
+        }
+        else
+        {
+            ProsesHapusGrup(grup);
+        }
+    }
+
+    private async void ProsesHapusGrup(GrupTabungan grup)
+    {
+        if (grup == null || _sesi.PenggunaAktif == null) return;
+
+        Loading?.Tampilkan("Mohon tunggu, menghapus grup...");
+        try
+        {
+            await _sesi.Grup.HapusGrupAsync(grup.Id, _sesi.PenggunaAktif.Uid);
+            _sesi.HapusGrupLokal(grup.Id);
+            Loading?.Sembunyikan();
+        }
+        catch (Exception ex)
+        {
+            Loading?.Sembunyikan();
+            Popup?.TampilInfo("Gagal Hapus Grup", ex.Message);
+        }
     }
 
     private void KonfirmasiKeluar()

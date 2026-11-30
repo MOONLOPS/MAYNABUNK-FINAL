@@ -85,7 +85,23 @@ public class LayananGrup
                     }
 
                     KirimDaftarTerurut();
-                }, saatError);
+                }, gErr =>
+                {
+                    if (!string.IsNullOrEmpty(gErr) &&
+                        (gErr.IndexOf("Permission denied", StringComparison.OrdinalIgnoreCase) >= 0 || gErr.Contains("401")))
+                    {
+                        lock (kunciSinkron)
+                        {
+                            if (ditutup) return;
+                            cacheGrup.Remove(idGrup);
+                        }
+                        KirimDaftarTerurut();
+                    }
+                    else
+                    {
+                        saatError?.Invoke(gErr);
+                    }
+                });
 
                 bool batalLangsung = false;
                 lock (kunciSinkron)
@@ -390,6 +406,84 @@ public class LayananGrup
 
         await KlienDatabase.PerbaruiAsync(groupPath, pembaruan);
         LayananAnalitik.CatatKonfirmasiGrup(setoran.Nominal, disetujui);
+    }
+
+    public async Task HapusGrupAsync(string idGrup, string uidAdmin)
+    {
+        Dictionary<string, object> groupDict = KlienDatabase.KeDict(await KlienDatabase.AmbilAsync($"groups/{idGrup}"));
+        if (groupDict != null)
+        {
+            string adminId = KlienDatabase.AmbilTeks(groupDict, "adminId");
+            if (!string.Equals(adminId, uidAdmin, StringComparison.Ordinal))
+                throw new Exception("Hanya admin grup yang dapat menghapus grup.");
+        }
+
+        var pembaruan = new Dictionary<string, object>
+        {
+            { $"groups/{idGrup}", null },
+            { $"userGroups/{uidAdmin}/{idGrup}", null }
+        };
+
+        await KlienDatabase.PerbaruiAsync(string.Empty, pembaruan);
+    }
+
+    public async Task KeluarGrupAsync(string idGrup, string uid)
+    {
+        Dictionary<string, object> groupDict = KlienDatabase.KeDict(await KlienDatabase.AmbilAsync($"groups/{idGrup}"));
+        if (groupDict == null)
+        {
+            await KlienDatabase.PerbaruiAsync(string.Empty, new Dictionary<string, object>
+            {
+                { $"userGroups/{uid}/{idGrup}", null }
+            });
+            return;
+        }
+
+        GrupTabungan grup = PetaGrup(idGrup, groupDict);
+        if (grup.AdalahAdmin(uid))
+        {
+            string penggantiUid = null;
+            for (int i = 0; i < grup.DaftarIdAnggota.Count; i++)
+            {
+                string idAnggota = grup.DaftarIdAnggota[i];
+                if (!string.IsNullOrEmpty(idAnggota) && !string.Equals(idAnggota, uid, StringComparison.Ordinal))
+                {
+                    penggantiUid = idAnggota;
+                    break;
+                }
+            }
+
+            if (string.IsNullOrEmpty(penggantiUid))
+            {
+                await HapusGrupAsync(idGrup, uid);
+                return;
+            }
+
+            int sisaAnggota = Math.Max(1, grup.DaftarIdAnggota.Count - 1);
+            var pembaruanAdmin = new Dictionary<string, object>
+            {
+                { $"groups/{idGrup}/adminId", penggantiUid },
+                { $"groups/{idGrup}/members/{penggantiUid}/role", "admin" },
+                { $"groups/{idGrup}/memberIds/{uid}", null },
+                { $"groups/{idGrup}/members/{uid}", null },
+                { $"groups/{idGrup}/memberCount", sisaAnggota },
+                { $"groups/{idGrup}/updatedAt", KlienDatabase.WaktuServer },
+                { $"userGroups/{uid}/{idGrup}", null }
+            };
+            await KlienDatabase.PerbaruiAsync(string.Empty, pembaruanAdmin);
+            return;
+        }
+
+        int jumlahBaru = Math.Max(1, grup.DaftarIdAnggota.Count - 1);
+        var pembaruanAnggota = new Dictionary<string, object>
+        {
+            { $"groups/{idGrup}/memberCount", jumlahBaru },
+            { $"groups/{idGrup}/updatedAt", KlienDatabase.WaktuServer },
+            { $"groups/{idGrup}/memberIds/{uid}", null },
+            { $"groups/{idGrup}/members/{uid}", null },
+            { $"userGroups/{uid}/{idGrup}", null }
+        };
+        await KlienDatabase.PerbaruiAsync(string.Empty, pembaruanAnggota);
     }
 
     private async Task<string> BuatKodeUnikAsync()

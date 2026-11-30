@@ -277,6 +277,31 @@ public class SesiAplikasi : MonoBehaviour
         _hentiSetoranGrup = null;
     }
 
+    public void HapusSetoranMenungguLokal(string idSetoran)
+    {
+        if (string.IsNullOrEmpty(idSetoran)) return;
+
+        SetoranMenungguDipilih.RemoveAll(d => d.Id == idSetoran);
+        SetoranGrupDipilih.RemoveAll(d => d.Id == idSetoran);
+        OnSetoranGrupBerubah?.Invoke(SetoranMenungguDipilih);
+    }
+
+    public void HapusGrupLokal(string idGrup)
+    {
+        if (string.IsNullOrEmpty(idGrup)) return;
+
+        DaftarGrup.RemoveAll(g => g.Id == idGrup);
+        if (GrupDipilih != null && GrupDipilih.Id == idGrup)
+        {
+            GrupDipilih = null;
+            AnggotaGrupDipilih.Clear();
+            SetoranGrupDipilih.Clear();
+            SetoranMenungguDipilih.Clear();
+            HapusListenerGrup();
+        }
+        OnGrupBerubah?.Invoke(DaftarGrup);
+    }
+
     public void KeluarAkun()
     {
         TutupSemuaListener();

@@ -28,6 +28,7 @@ public static class PengaturProyek
     private static readonly Color KremHangat = WarnaHex("#F5E29F");
     private static readonly Color AbuRedup = WarnaHex("#8C9A96");
     private static readonly Color TeksInput = WarnaHex("#2C4A42");
+    private static readonly Color MerahHapus = WarnaHex("#D94B4B");
     private static readonly Color LatarGelap = new Color(0f, 0f, 0f, 0.56f);
 
     private class SetGambar
@@ -208,7 +209,8 @@ public static class PengaturProyek
             NamaScene.CatatTabungan,
             NamaScene.TabunganBersama,
             NamaScene.BuatGabungGrup,
-            NamaScene.DetailGrup
+            NamaScene.DetailGrup,
+            NamaScene.KonfirmasiSetoran
         };
 
         foreach (EditorBuildSettingsScene buildScene in EditorBuildSettings.scenes)
@@ -331,6 +333,39 @@ public static class PengaturProyek
                 beranda.Menu.TutupLangsung();
             }
         }
+
+        // Verifikasi tombol Keluar & Hapus pada KartuGrup (08_TabunganBersama)
+        EditorSceneManager.OpenScene($"{DirScene}/{NamaScene.TabunganBersama}.unity", OpenSceneMode.Single);
+        var tabBersama = UnityEngine.Object.FindFirstObjectByType<HalamanTabunganBersama>();
+        if (tabBersama == null || tabBersama.TemplateKartu == null ||
+            tabBersama.TemplateKartu.TombolKeluar == null || tabBersama.TemplateKartu.TombolHapus == null)
+        {
+            throw new Exception("KartuGrup pada 08_TabunganBersama belum memiliki TombolKeluar dan TombolHapus.");
+        }
+        Debug.Log("[MAYNABUNK_VERIFY] GroupCardButtons OK");
+
+        // Verifikasi PanelPopup aktif dengan benar saat pertama kali dibuka dari kondisi nonaktif (12_KonfirmasiSetoran)
+        EditorSceneManager.OpenScene($"{DirScene}/{NamaScene.KonfirmasiSetoran}.unity", OpenSceneMode.Single);
+        var konf = UnityEngine.Object.FindFirstObjectByType<HalamanKonfirmasiSetoran>();
+        Camera camKonf = Camera.main;
+        if (konf == null || konf.Popup == null)
+            throw new Exception("HalamanKonfirmasiSetoran atau Popup tidak ditemukan.");
+        if (konf.Popup.Panel.activeSelf)
+            throw new Exception("PanelPopup harus dimulai dalam keadaan nonaktif.");
+
+        konf.Popup.TampilKonfirmasi(
+            "Konfirmasi Setoran?",
+            "Konfirmasi setoran sebesar Rp 10.000 dari Jeremia?",
+            "Konfirmasi",
+            "Batal",
+            null);
+
+        if (!konf.Popup.Panel.activeSelf)
+            throw new Exception("PanelPopup langsung menutup sendiri saat pertama kali dibuka!");
+        if (camKonf != null)
+            RenderPreview(camKonf, Path.Combine(previewDir, "anim_popup_confirm.png"));
+        konf.Popup.Sembunyikan();
+        Debug.Log("[MAYNABUNK_VERIFY] PopupAwakeGuard OK");
 
         EditorSceneManager.OpenScene($"{DirScene}/{NamaScene.Login}.unity", OpenSceneMode.Single);
         Debug.Log("[MAYNABUNK_VERIFY] ALL_PASSED");
@@ -1222,6 +1257,13 @@ public static class PengaturProyek
         kartu.TeksRingkasan = BuatTeks(bawah.transform, "Ringkasan", "Rp 0 dari Rp 0", font.PoppinsRegular, 28, TealSedang, TextAnchor.MiddleLeft, false);
         AturUkuran(kartu.TeksRingkasan.gameObject, -1f, 44f, flexW: 1f);
         kartu.TeksPersen = BuatTeks(bawah.transform, "Persen", "0%", font.PoppinsBold, 30, TealGelap, TextAnchor.MiddleRight, false);
+
+        var barisAksi = BuatBaris(kartuGo.transform, "BarisAksi", 16f, TextAnchor.MiddleCenter);
+        AturUkuran(barisAksi, -1f, 78f);
+        barisAksi.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+
+        (kartu.TombolKeluar, _) = BuatTombolPil(barisAksi.transform, "TombolKeluar", sp.PilGarisTeal, Color.white, "Keluar", TealGelap, font.PoppinsBold, 28, 76f);
+        (kartu.TombolHapus, _) = BuatTombolPil(barisAksi.transform, "TombolHapus", sp.PilSedang, MerahHapus, "Hapus", Color.white, font.PoppinsBold, 28, 76f);
 
         return kartu;
     }

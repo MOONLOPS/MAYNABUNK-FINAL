@@ -13,6 +13,7 @@ public class PanelLoading : MonoBehaviour
 
         GameObject target = Panel != null ? Panel : gameObject;
         target.SetActive(true);
+        target.transform.SetAsLastSibling();
     }
 
     public void Sembunyikan()

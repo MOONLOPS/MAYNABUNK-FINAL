@@ -51,7 +51,6 @@ public class KartuKonfirmasi : MonoBehaviour
     private void Pilih(bool disetujui)
     {
         if (_setoran == null) return;
-        AturAktif(false);
         _saatDipilih?.Invoke(_setoran, disetujui);
     }
 }

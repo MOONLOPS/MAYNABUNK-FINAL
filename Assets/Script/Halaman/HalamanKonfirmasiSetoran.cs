@@ -18,6 +18,7 @@ public class HalamanKonfirmasiSetoran : MonoBehaviour
 
     private SesiAplikasi _sesi;
     private readonly List<KartuKonfirmasi> _daftarKartu = new List<KartuKonfirmasi>();
+    private bool _sedangProses;
 
     private void Awake()
     {
@@ -102,6 +103,8 @@ public class HalamanKonfirmasiSetoran : MonoBehaviour
 
     private void MintaKonfirmasi(SetoranGrup setoran, bool disetujui)
     {
+        if (_sedangProses || setoran == null) return;
+
         if (Popup != null)
         {
             string kataAksi = disetujui ? "Konfirmasi" : "Tolak";
@@ -121,8 +124,9 @@ public class HalamanKonfirmasiSetoran : MonoBehaviour
 
     private async void ProsesSetoran(SetoranGrup setoran, bool disetujui)
     {
-        if (_sesi.GrupDipilih == null || _sesi.PenggunaAktif == null) return;
+        if (_sedangProses || _sesi.GrupDipilih == null || _sesi.PenggunaAktif == null) return;
 
+        _sedangProses = true;
         Loading?.Tampilkan("Mohon tunggu, memproses setoran...");
         try
         {
@@ -132,11 +136,14 @@ public class HalamanKonfirmasiSetoran : MonoBehaviour
                 _sesi.PenggunaAktif.Uid,
                 disetujui);
 
+            _sesi.HapusSetoranMenungguLokal(setoran.Id);
             Loading?.Sembunyikan();
+            _sedangProses = false;
             AturStatus(disetujui ? "Setoran dikonfirmasi." : "Setoran ditolak.", false);
         }
         catch (Exception ex)
         {
+            _sedangProses = false;
             Loading?.Sembunyikan();
             AturStatus(ex.Message, true);
             TampilkanDaftar(_sesi.SetoranMenungguDipilih);

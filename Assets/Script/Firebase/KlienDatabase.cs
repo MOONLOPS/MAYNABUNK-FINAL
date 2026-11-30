@@ -159,7 +159,9 @@ public static class KlienDatabase
 #if UNITY_EDITOR || UNITY_STANDALONE
         string baseUrl = PastikanUrlDatabase();
         string url = await BuatUrlAsync(baseUrl, pathRelatif).ConfigureAwait(false);
-        string json = JsonConvert.SerializeObject(pembaruan);
+        string json = JsonConvert.SerializeObject(
+            pembaruan,
+            new JsonSerializerSettings { NullValueHandling = NullValueHandling.Include });
         (int statusCode, string body) = await KirimHttpsIpv4Async("PATCH", url, json, CancellationToken.None).ConfigureAwait(false);
         if (statusCode < 200 || statusCode >= 300)
             throw BuatErrorHttp(statusCode, body);

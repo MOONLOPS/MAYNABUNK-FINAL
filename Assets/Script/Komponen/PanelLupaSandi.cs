@@ -11,19 +11,28 @@ public class PanelLupaSandi : MonoBehaviour
     public Button TombolBatal;
 
     public event Action<string> OnKirimEmail;
+    private bool _sudahSiap;
 
     private void Awake()
     {
+        PastikanTombol();
+    }
+
+    private void PastikanTombol()
+    {
+        if (_sudahSiap) return;
+        _sudahSiap = true;
+
         if (TombolKirim != null)
             TombolKirim.onClick.AddListener(Kirim);
         if (TombolBatal != null)
             TombolBatal.onClick.AddListener(Sembunyikan);
-
-        Sembunyikan();
     }
 
     public void Buka(string isiEmail = "")
     {
+        PastikanTombol();
+
         if (InputEmail != null)
             InputEmail.text = isiEmail ?? string.Empty;
 

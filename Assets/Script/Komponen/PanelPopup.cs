@@ -14,9 +14,18 @@ public class PanelPopup : MonoBehaviour
 
     private Action _saatOke;
     private Action _saatBatal;
+    private bool _sudahSiap;
 
     private void Awake()
     {
+        PastikanTombol();
+    }
+
+    private void PastikanTombol()
+    {
+        if (_sudahSiap) return;
+        _sudahSiap = true;
+
         if (TombolOke != null)
         {
             TombolOke.onClick.AddListener(() =>
@@ -36,8 +45,6 @@ public class PanelPopup : MonoBehaviour
                 cb?.Invoke();
             });
         }
-
-        Sembunyikan();
     }
 
     public void TampilInfo(string judul, string pesan, string teksOke = "OK", Action saatOke = null)
@@ -79,6 +86,7 @@ public class PanelPopup : MonoBehaviour
 
     private void BukaPanel()
     {
+        PastikanTombol();
         GameObject target = Panel != null ? Panel : gameObject;
         if (target != null)
         {
